@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="十二年知识长卷 · 基于 TapXWorld/ChinaTextbook 真实教材目录的中国 K12 教材知识图谱：1880 册教科书、266 个版本、85 家出版方、23 门学科，一张可漫游、可追溯、可品读的交互知识图谱艺术品。" />
+  <meta name="description" content="十二年知识长卷 · 中国知识点图谱：以学科→领域簇→知识点→依赖为主干，213 个知识点、23 门学科、64 个领域簇、179 条先修依赖，真实教材（1880 册）作为可展开的暗资源层。一张可漫游、可追溯、可品读的交互知识图谱。" />
   <meta name="color-scheme" content="dark light" />
-  <title>十二年知识长卷 · 中国教材知识图谱</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238b7cff'/%3E%3C/svg%3E" />
+  <title>十二年知识长卷 · 中国知识点图谱</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,35 +19,35 @@
   <div class="vignette" aria-hidden="true"></div>
 
   <!-- 主画布 -->
-  <canvas id="graph-canvas" aria-label="中国教材知识图谱：拖拽平移、滚轮缩放、单击查看、双击聚焦"></canvas>
+  <canvas id="graph-canvas" aria-label="中国知识点图谱：拖拽平移、滚轮缩放、单击查看、双击聚焦"></canvas>
 
-  <!-- 学段时间轴（长卷布局时显示） -->
+  <!-- 长卷年级轴（长卷布局时显示） -->
   <div class="year-axis" id="year-axis" aria-hidden="true"></div>
 
   <!-- 加载层 -->
   <div id="loader" class="loader" role="status" aria-live="polite">
     <div class="loader-ring"><span></span><span></span><span></span></div>
-    <p class="loader-text">正在点亮十二年知识长卷</p>
-    <p class="loader-sub" id="loader-sub">载入 1880 册教科书 · 266 个版本</p>
+    <p class="loader-text">正在点亮十二年知识点图谱</p>
+    <p class="loader-sub" id="loader-sub">载入 213 个知识点 · 23 门学科</p>
   </div>
 
   <!-- 开场 Hero -->
   <section id="intro" class="intro" aria-label="开场介绍">
     <div class="intro-inner">
-      <span class="eyebrow">开放教材图谱 · 中文版</span>
+      <span class="eyebrow">开放知识图谱 · 中文版</span>
       <h1 class="intro-title">十二年知识长卷</h1>
-      <p class="intro-sub">以 <strong>TapXWorld/ChinaTextbook</strong> 仓库中<strong>真实的教材目录</strong>为骨，把中国小学到大学的教科书，拆解为 <strong>1880</strong> 册教科书、<strong>266</strong> 个版本、<strong>85</strong> 家出版方、<strong>23</strong> 门学科，织成一张可漫游、可追溯、可品读的交互知识图谱。从一年级的第一本语文，到高三的最后一册选修——每一根连线都在回答同一件事：这十二年，孩子究竟翻过了哪些书。</p>
+      <p class="intro-sub">把中国小学到大学的教学体系，拆解为 <strong>213</strong> 个<strong>知识点</strong>、<strong>64</strong> 个<strong>领域簇</strong>、<strong>179</strong> 条<strong>先修依赖</strong>，织成一张以<strong>学科—知识点—依赖</strong>为主干的交互知识图谱。真实的 <strong>1880</strong> 册教科书（TapXWorld/ChinaTextbook）退居为可展开的<strong>暗资源层</strong>——主干始终是「学什么、先学什么、后学什么」。</p>
       <div class="intro-stats">
-        <div class="stat"><b class="fraunces">1880</b><span>教科书</span></div>
-        <div class="stat"><b class="fraunces">266</b><span>版本</span></div>
-        <div class="stat"><b class="fraunces">85</b><span>出版方</span></div>
+        <div class="stat"><b class="fraunces">213</b><span>知识点</span></div>
         <div class="stat"><b class="fraunces">23</b><span>学科</span></div>
+        <div class="stat"><b class="fraunces">64</b><span>领域簇</span></div>
+        <div class="stat"><b class="fraunces">1880</b><span>教材(暗资源)</span></div>
       </div>
       <button id="enter-btn" class="btn-primary" type="button">
         <span>进入星图</span>
         <span class="btn-ico" aria-hidden="true">↗</span>
       </button>
-      <p class="intro-foot">数据源 TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱应用以知识图谱艺术品形式呈现</p>
+      <p class="intro-foot">主干：自构知识点本体 · 暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）</p>
     </div>
     <div class="intro-fade" aria-hidden="true"></div>
   </section>
@@ -62,20 +63,21 @@
         <button class="ls-btn is-active" data-layout="force" type="button" aria-pressed="true">星图</button>
         <button class="ls-btn" data-layout="scroll" type="button" aria-pressed="false" title="长卷（按年级铺陈的十二年时间轴）">长卷</button>
         <button class="ls-btn" data-layout="grid" type="button" aria-pressed="false">矩阵</button>
+        <button class="ls-btn" data-layout="heatmap" type="button" aria-pressed="false" title="学科×年级 知识点热力矩阵">热力</button>
         <button class="ls-btn" data-layout="sphere" type="button" aria-pressed="false" title="球体（学科分壳）">球体</button>
-        <button class="ls-btn" data-layout="tornado" type="button" aria-pressed="false" title="龙卷风（学科即壳·年份即高）">龙卷风</button>
-        <button class="ls-btn" data-layout="ring" type="button" aria-pressed="false" title="环状（学科绕环·年份绕管）">环状</button>
+        <button class="ls-btn" data-layout="tornado" type="button" aria-pressed="false" title="龙卷风（学科即壳·年级即高）">龙卷风</button>
+        <button class="ls-btn" data-layout="ring" type="button" aria-pressed="false" title="环状（学科绕环·年级绕管）">环状</button>
       </div>
       <div class="search">
         <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input id="search-input" type="search" placeholder="搜索教科书 / 版本 / 学科…" aria-label="搜索" autocomplete="off" />
+        <input id="search-input" type="search" placeholder="搜索知识点 / 学科 / 教科书…" aria-label="搜索" autocomplete="off" />
         <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果" hidden></div>
       </div>
-      <button id="pub-btn" class="icon-btn" type="button" aria-label="按出版方筛选" title="按出版方筛选">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.6A2.4 2.4 0 0 1 6.4 3.2H20v15H6.4A2.4 2.4 0 0 0 4 20.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 5.6V20.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <button id="resource-btn" class="icon-btn" type="button" aria-label="显示/隐藏教材资源暗层" title="显示/隐藏教材资源暗层" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 5.5V20.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
       <button id="theme-btn" class="icon-btn" type="button" aria-label="切换深浅主题" title="切换主题">☀</button>
-      <button id="rotate-btn" class="icon-btn" type="button" aria-label="旋转视角" title="旋转视角（3D 布局自动开启 · 按住 Shift 拖拽 / R 键手动）" aria-pressed="false">
+      <button id="rotate-btn" class="icon-btn" type="button" aria-label="旋转视角" title="旋转视角（3D 布局自动开启）" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.52-6.02" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M20.5 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button id="help-btn-top" class="icon-btn" type="button" aria-label="使用说明" title="使用说明">
@@ -86,16 +88,6 @@
       </button>
     </div>
   </header>
-
-  <!-- 学段筛选条 -->
-  <nav class="stagebar glass" id="stagebar" aria-label="学段筛选">
-    <span class="sb-cap">学段</span>
-    <button class="stage-btn is-active" data-stage="all" type="button">全部</button>
-    <button class="stage-btn" data-stage="小学" type="button">小学</button>
-    <button class="stage-btn" data-stage="初中" type="button">初中</button>
-    <button class="stage-btn" data-stage="高中" type="button">高中</button>
-    <button class="stage-btn" data-stage="大学" type="button">大学</button>
-  </nav>
 
   <!-- 学科筛选条 -->
   <nav class="subjectbar glass" id="subjectbar" aria-label="学科筛选">
@@ -113,18 +105,18 @@
     <div class="sb-section">
       <span class="sb-label">图谱全景</span>
       <div class="stats-grid">
-        <div class="sg-item"><b id="stat-nodes" class="fraunces">2197</b><span>节点</span></div>
-        <div class="sg-item"><b id="stat-text" class="fraunces">1880</b><span>教科书</span></div>
-        <div class="sg-item"><b id="stat-edit" class="fraunces">266</b><span>版本</span></div>
-        <div class="sg-item"><b id="stat-pub" class="fraunces">85</b><span>出版方</span></div>
+        <div class="sg-item"><b id="stat-nodes" class="fraunces">2180</b><span>节点</span></div>
+        <div class="sg-item"><b id="stat-kp" class="fraunces">213</b><span>知识点</span></div>
+        <div class="sg-item"><b id="stat-clu" class="fraunces">64</b><span>领域簇</span></div>
+        <div class="sg-item"><b id="stat-book" class="fraunces">1880</b><span>教材</span></div>
       </div>
     </div>
     <div class="sb-section">
-      <span class="sb-label">学科占比 <span class="age-hint">按教科书数</span></span>
+      <span class="sb-label">学科知识点数 <span class="age-hint">按知识点计</span></span>
       <div id="subject-bars" class="subject-bars"></div>
     </div>
     <div class="sb-section" id="year-section">
-      <span class="sb-label">长卷年级轴 <span id="year-hint" class="age-hint">一～十三年级</span></span>
+      <span class="sb-label">年级筛选 <span id="year-hint" class="age-hint">一～十三年级</span></span>
       <div class="year-quick" id="year-quick">
         <button class="age-q is-active" data-range="all">全部</button>
         <button class="age-q" data-range="1-6">小学</button>
@@ -133,11 +125,15 @@
         <button class="age-q" data-range="13">大学</button>
       </div>
     </div>
+    <div class="sb-section sb-hint-box">
+      <span class="sb-label">依赖脉络</span>
+      <p class="sb-hint">选中任一<strong>知识点</strong>：<strong class="warm">金色</strong>为先修（已学）、<strong class="cool">靛蓝</strong>为后继（待学）；选中学科/领域簇则展开其层级归属。</p>
+    </div>
   </aside>
 
   <!-- 操作提示 -->
   <div class="hint" id="hint" aria-hidden="true">
-    <span>拖拽漫游</span><i>·</i><span>滚轮缩放</span><i>·</i><span>单击查看</span><i>·</i><span>双击聚焦</span><i>·</i><span>Esc 取消</span>
+    <span>拖拽漫游</span><i>·</i><span>滚轮缩放</span><i>·</i><span>单击查看</span><i>·</i><span>双击聚焦</span><i>·</i><span>Esc 取消</span><i>·</i><span>H 热力</span>
   </div>
 
   <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
@@ -154,29 +150,36 @@
         <h3 class="block-label" id="p-desc-label">说明</h3>
         <p class="panel-desc" id="p-desc"></p>
       </div>
+      <div class="panel-block" id="p-list-block">
+        <div class="panel-list-head">
+          <h3 class="block-label" id="p-list-label">包含的教科书</h3>
+          <button id="p-dep-toggle" class="dep-toggle" type="button" hidden>查看后继 ▸</button>
+        </div>
+        <ul class="panel-list" id="p-list"></ul>
+      </div>
       <div class="panel-block" id="p-path-block">
         <h3 class="block-label">在仓库中的位置</h3>
         <div class="panel-breadcrumb" id="p-breadcrumb"></div>
-      </div>
-      <div class="panel-block" id="p-list-block" hidden>
-        <h3 class="block-label" id="p-list-label">包含的教科书</h3>
-        <ul class="panel-list" id="p-list"></ul>
       </div>
       <div class="panel-actions" id="p-actions"></div>
     </div>
     <button class="panel-close icon-btn" id="panel-close" type="button" aria-label="关闭详情">✕</button>
   </aside>
 
-  <!-- 出版方筛选 -->
-  <div id="pub-overlay" class="overlay pub-overlay" aria-hidden="true" role="dialog" aria-label="出版方筛选">
-    <div class="overlay-card glass wide">
-      <button class="overlay-close icon-btn" id="pub-close" type="button" aria-label="关闭">✕</button>
-      <header class="ov-head">
-        <span class="eyebrow">按出版方筛选</span>
-        <h2 class="ov-title">版本多样性 · 85 家出版方</h2>
-        <p class="ov-sub">点击出版方，星图中仅高亮该出版方旗下的版本与教科书。</p>
+  <!-- 学科×年级 热力矩阵 -->
+  <div id="heatmap" class="heatmap" aria-hidden="true">
+    <div class="heatmap-card glass">
+      <button class="overlay-close icon-btn" id="heatmap-close" type="button" aria-label="关闭热力矩阵">✕</button>
+      <header class="hm-head-bar">
+        <span class="eyebrow">学科 × 年级 热力矩阵</span>
+        <h2 class="hm-title">知识点密度 · 十二年</h2>
+        <p class="hm-sub" id="heatmap-total">—</p>
       </header>
-      <div class="pub-body" id="pub-body"></div>
+      <div class="heat-grid" id="heat-grid"></div>
+      <div class="hm-legend">
+        <span>少</span><span class="hm-legend-bar"></span><span>多</span>
+        <span class="hm-legend-note">点击学科名或单元格可定位到星图</span>
+      </div>
     </div>
   </div>
 
@@ -184,23 +187,23 @@
   <div id="help-modal" class="overlay help-overlay" aria-hidden="true" role="dialog" aria-label="使用说明">
     <div class="overlay-card glass">
       <button class="overlay-close icon-btn" id="help-close" type="button" aria-label="关闭使用说明">✕</button>
-      <h2 class="help-title">如何漫游这张长卷</h2>
-      <p class="help-lead">这套图谱把真实的教材目录，碎解为最小的教学单元，并以「学段→学科→版本→教科书」的层级串成一张可漫游的星图。</p>
+      <h2 class="help-title">如何漫游这张知识长卷</h2>
+      <p class="help-lead">这套图谱以<strong>知识点</strong>为主干，把中国小学到大学的教学体系织成一张可漫游的星图。教科书、版本、出版方退居为可展开的暗资源，不再占据视线。</p>
       <div class="help-grid">
         <div class="help-item"><span class="hi-ico">✥</span><div><b>拖拽漫游</b><span>按住画布任意处拖动，自由穿行全图</span></div></div>
-        <div class="help-item"><span class="hi-ico">⊙</span><div><b>滚轮缩放</b><span>以光标为中心放大或缩小视图</span></div></div>
-        <div class="help-item"><span class="hi-ico">◉</span><div><b>单击查看</b><span>选中节点，展开其下级教科书与上级归属</span></div></div>
+        <div class="help-item"><span class="hi-ico">⊙</span><div><b>滚轮缩放</b><span>以光标为中心放大或缩小，节点辉光随缩放放大</span></div></div>
+        <div class="help-item"><span class="hi-ico">◉</span><div><b>单击查看</b><span>选中知识点，展开其先修（金）与后继（靛）依赖脉络</span></div></div>
         <div class="help-item"><span class="hi-ico">✦</span><div><b>双击聚焦</b><span>平滑飞向该节点所在的星区</span></div></div>
-        <div class="help-item"><span class="hi-ico">❖</span><div><b>六种布局</b><span>星图 / 长卷（十二年时间轴）/ 矩阵，以及球体·龙卷风·环状三种 3D 视图（切换保持当前缩放与视角）</span></div></div>
-        <div class="help-item"><span class="hi-ico">⚯</span><div><b>跨学段主线</b><span>同名学科在小学·初中·高中·大学之间以金色虚线相连，选中学科即可点亮它跨越十二年的「长卷主线」</span></div></div>
-        <div class="help-item"><span class="hi-ico">▤</span><div><b>出版方筛选</b><span>按 85 家出版方高亮其版本与教科书，细察教材市场的版本多样性</span></div></div>
-        <div class="help-item"><span class="hi-ico">⌕</span><div><b>搜索与筛选</b><span>按学段、学科、年级筛选，或检索任意教科书/版本</span></div></div>
+        <div class="help-item"><span class="hi-ico">❖</span><div><b>七种布局</b><span>星图 / 长卷（年级时间轴）/ 矩阵 / 热力（学科×年级密度），以及球体·龙卷风·环状三种 3D 视图</span></div></div>
+        <div class="help-item"><span class="hi-ico">▦</span><div><b>热力矩阵</b><span>「热力」布局以学科为行、年级为列，单元格深浅即该学科该年级的知识点密度；点击可定位回星图</span></div></div>
+        <div class="help-item"><span class="hi-ico">📚</span><div><b>教材资源暗层</b><span>顶栏「教材资源」开关：开启后，每个知识点周围浮现其对应的真实教科书（来自 TapXWorld/ChinaTextbook）</span></div></div>
+        <div class="help-item"><span class="hi-ico">⌕</span><div><b>搜索与筛选</b><span>按学科、年级、知识点检索，或检索任意教科书/学科</span></div></div>
       </div>
       <div class="help-dep">
-        <p>点击任意节点：<strong class="warm">金色</strong>高亮它「向上追溯的全部上级归属」（学段·学科·版本），<strong class="cool">靛蓝</strong>高亮它「向下展开的全部教科书」；无关节点则会悄然淡出，让视野聚焦于眼前这条脉络。教科书节点可直接在 GitHub 仓库中查看或下载原始 PDF。</p>
-        <p>「长卷」布局以<strong>年级为横轴、学科为纵轴</strong>，把十二年铺成一条可横向滚动的时间长卷——这正是本图谱对原始网站的核心增强：把静态的「知识点清单」变为可对照真实教材的「教科书时间轴」。</p>
+        <p>点击任意<strong>知识点</strong>：<strong class="warm">金色</strong>高亮它「向上追溯的全部<strong>先修</strong>知识点」（已学基础），<strong class="cool">靛蓝</strong>高亮它「向下展开的全部<strong>后继</strong>知识点」（待学延伸）；无关节点悄然淡出，视野聚焦于这条依赖脉络。点击学科或领域簇，则展开其层级归属（学科→领域簇→知识点）。</p>
+        <p>「长卷」布局以<strong>年级为横轴、学科为纵轴</strong>，把十二年铺成一条可横向滚动的时间长卷；「热力」布局则把同一信息压缩为一张学科×年级的密度矩阵——这是本图谱相对原始教材目录的核心增强。</p>
       </div>
-      <p class="help-cite">数据来源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。</p>
+      <p class="help-cite">数据主干：自构知识点本体（学科→领域簇→知识点→先修依赖）。暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。</p>
     </div>
   </div>
 
@@ -209,9 +212,9 @@
     <div class="mobile-sheet-inner">
       <div class="mobile-search">
         <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-        <input id="mobile-search-input" type="search" placeholder="搜索教科书 / 版本 / 学科…" aria-label="搜索（移动端）" autocomplete="off" />
+        <input id="mobile-search-input" type="search" placeholder="搜索知识点 / 学科 / 教科书…" aria-label="搜索（移动端）" autocomplete="off" />
       </div>
-      <div class="ms-block"><span class="ms-label">学段</span><div id="mobile-stage" class="mobile-stage"></div></div>
+      <div class="ms-block"><span class="ms-label">年级</span><div id="mobile-stage" class="mobile-stage"></div></div>
       <div class="ms-block"><span class="ms-label">学科</span><div id="mobile-filters" class="mobile-filters"></div></div>
       <div class="ms-block"><span class="ms-label">布局</span><div id="mobile-layout" class="mobile-layout"></div></div>
     </div>

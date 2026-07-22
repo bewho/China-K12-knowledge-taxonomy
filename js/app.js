@@ -1,7 +1,8 @@
 /* ============================================================
-   十二年知识长卷 · 交互引擎
-   Canvas 渲染 · 六布局(星图/长卷/矩阵/球体/龙卷风/环状) ·
-   层级脉络高亮 · 真实教材仓库链接 · 跨学段主线
+   十二年知识长卷 · 中国知识点图谱 · 交互引擎
+   Canvas 渲染 · 七布局(星图/长卷/矩阵/热力/球体/龙卷风/环状) ·
+   依赖脉络高亮(先修=金 / 后继=靛) · 真实教材资源暗层 ·
+   学科×年级热力矩阵 · os-taxonomy 放大辉光
    ============================================================ */
 'use strict';
 (() => {
@@ -11,7 +12,7 @@
 
   // ---------- 状态 ----------
   let graph = null, N = 0, nodes = [], links = [];
-  let SUBJECTS = [], subjectColors = {};
+  let SUBJECTS = [], subjectColors = {}, coreSubjects = new Set();
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -24,14 +25,14 @@
     return `rgba(${r},${g},${b},${a})`;
   }
 
-  // ---------- 相机（世界→屏幕，含 3D 旋转 + 透视）----------
+  // ---------- 相机 ----------
   const cam = { x: 0, y: 0, scale: 1, rotY: 0, tiltX: 0 };
   let bounds = { minX: -1, minY: -1, maxX: 1, maxY: 1 };
   let W = 0, H = 0, dpr = 1;
   const canvas = $('#graph-canvas');
   const ctx = canvas.getContext('2d');
 
-  // ---------- 渲染样式变量 ----------
+  // ---------- 渲染样式 ----------
   let linkRGB = '150,162,185', nodeRingRGB = '255,255,255', goldRGB = '232,181,61', coolRGB = '91,157,255', labelHalo = 'rgba(4,5,9,0.72)';
   function refreshTheme() {
     const dark = document.documentElement.getAttribute('data-theme') !== 'light';
@@ -39,10 +40,10 @@
     nodeRingRGB = dark ? '255,255,255' : '20,20,28';
     goldRGB = dark ? '232,181,61' : '176,116,16';
     coolRGB = dark ? '91,157,255' : '40,90,200';
-    labelHalo = dark ? 'rgba(4,5,9,0.78)' : 'rgba(248,246,241,0.85)';
+    labelHalo = dark ? 'rgba(4,5,9,0.80)' : 'rgba(248,246,241,0.88)';
   }
 
-  // ---------- 发光精灵缓存 ----------
+  // ---------- 发光精灵缓存（os-taxonomy 放大辉光）----------
   const spriteCache = new Map();
   function glowSprite(color) {
     if (spriteCache.has(color)) return spriteCache.get(color);
@@ -50,29 +51,29 @@
     const g = c.getContext('2d');
     const grd = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
     grd.addColorStop(0, hexA(color, 0.95));
-    grd.addColorStop(0.25, hexA(color, 0.55));
+    grd.addColorStop(0.25, hexA(color, 0.5));
     grd.addColorStop(1, hexA(color, 0));
     g.fillStyle = grd; g.fillRect(0, 0, s, s);
     spriteCache.set(color, c); return c;
   }
 
   // ---------- 筛选/选择状态 ----------
-  let stageFilter = 'all';
   let hiddenSubjects = new Set();
-  let yearRange = 'all';           // 'all' | [lo,hi]
-  let publisherFilter = null;
+  let yearRange = 'all';
+  let resourceOn = false;
   let selIdx = null, hoverIdx = null;
-  let upSet = new Set(), downSet = new Set(), crossSet = new Set();
-  let visTarget = null, visCur = null; // 每节点可见度
+  let selUpHier = new Set(), selDownHier = new Set(), selUpDep = new Set(), selDownDep = new Set();
+  let inChain = new Set();
+  let visTarget = null, visCur = null;
   const idToIdx = {};
-  const childrenOf = []; // 每节点的子节点索引
-  const parentsOf = [];  // 每节点的父节点索引（向上）
+  const childrenHier = [], parentsHier = [], childrenPre = [], parentsPre = [], childrenRes = [], parentsRes = [];
   let layoutMode = 'force';
+  let lastCanvasLayout = 'force';
   let autoRotate = false;
   const SCALE_W = 5200;
   const LANE_GAP = 165;
-  let laneIndex = {}; // subject -> lane
-  let yearMean = [];  // 每节点平均年级
+  let laneIndex = {};
+  let yearMean = [];
   let hasInRange = [];
 
   // ---------- 数据加载 ----------
@@ -81,10 +82,12 @@
       const g = await fetch('data/graph.json').then(r => r.json());
       graph = g; nodes = g.nodes; links = g.links; N = nodes.length;
       SUBJECTS = g.subjects; subjectColors = g.subjectColors || {};
-      nodes.forEach((n, i) => { idToIdx[n.id] = i; n.cx = n.x; n.cy = n.y; n.cz = 0; n.tx = n.x; n.ty = n.y; n.tz = 0; n.vx = 0; n.vy = 0; n.vz = 0; n.vis = 1; n.born = 0; });
+      coreSubjects = new Set(g.coreSubjects || []);
+      nodes.forEach((n, i) => { idToIdx[n.id] = i; n.cx = n.x; n.cy = n.y; n.cz = 0; n.tx = n.x; n.ty = n.y; n.tz = 0; n.vx = 0; n.vy = 0; n.vz = 0; n.vis = 1; });
       links.forEach(l => {
-        (childrenOf[l.s] = childrenOf[l.s] || []).push(l.t);
-        (parentsOf[l.t] = parentsOf[l.t] || []).push(l.s);
+        if (l.kind === 'hier') { (childrenHier[l.s] = childrenHier[l.s] || []).push(l.t); (parentsHier[l.t] = parentsHier[l.t] || []).push(l.s); }
+        else if (l.kind === 'pre') { (childrenPre[l.s] = childrenPre[l.s] || []).push(l.t); (parentsPre[l.t] = parentsPre[l.t] || []).push(l.s); }
+        else if (l.kind === 'resource') { (childrenRes[l.s] = childrenRes[l.s] || []).push(l.t); (parentsRes[l.t] = parentsRes[l.t] || []).push(l.s); }
       });
       computeYearMean();
       computeLanes();
@@ -93,9 +96,9 @@
       buildSubjectChips();
       buildLegend();
       buildSubjectBars();
-      buildPublisherList();
       buildMobileSheet();
       buildYearAxis();
+      buildHeatmap();
       computeBounds();
       resize();
       fitCamera(true);
@@ -105,9 +108,10 @@
       $('#loader').classList.add('hidden');
       document.body.setAttribute('data-loading', 'false');
       $('#stat-nodes').textContent = N;
-      $('#stat-text').textContent = g.byType.textbook;
-      $('#stat-edit').textContent = g.byType.edition;
-      $('#stat-pub').textContent = (new Set(nodes.filter(n => n.publisher).map(n => n.publisher))).size;
+      $('#stat-kp').textContent = g.byType.kp;
+      $('#stat-clu').textContent = g.byType.cluster;
+      $('#stat-book').textContent = g.byType.textbook;
+      $('#heatmap-total').textContent = g.byType.kp + ' 个知识点 · ' + g.byType.textbook + ' 册教材作暗资源';
     } catch (e) {
       console.error(e);
       $('#loader-sub').textContent = '数据加载失败：' + e.message;
@@ -116,37 +120,33 @@
 
   function computeYearMean() {
     yearMean = new Float32Array(N);
-    const rank = { textbook: 0, edition: 1, subject: 2, stage: 3 };
+    const rank = { textbook: 0, kp: 1, cluster: 2, subject: 3 };
     const order = nodes.map((n, i) => i).sort((a, b) => rank[nodes[a].type] - rank[nodes[b].type]);
     for (const i of order) {
       const n = nodes[i];
       if (n.type === 'textbook') { yearMean[i] = n.year || 7; continue; }
-      const ch = childrenOf[i] || [];
+      if (n.type === 'kp') { yearMean[i] = n.grade || 7; continue; }
+      const ch = childrenHier[i] || [];
       if (ch.length) { let s = 0; for (const c of ch) s += yearMean[c]; yearMean[i] = s / ch.length; }
-      else yearMean[i] = n.year || 7;
+      else yearMean[i] = n.grade || n.year || 7;
     }
   }
   function computeLanes() {
-    const stageOrder = ['小学', '初中', '高中', '大学'];
+    const core = SUBJECTS.filter(s => s.core).sort((a, b) => b.kp - a.kp);
+    const other = SUBJECTS.filter(s => !s.core).sort((a, b) => b.kp - a.kp);
     let lane = 0;
-    for (const st of stageOrder) {
-      for (const s of SUBJECTS) {
-        if ((s.stages || []).includes(st) && laneIndex[s.name] === undefined) laneIndex[s.name] = lane++;
-      }
-    }
-    // 未覆盖的学科补到末尾
-    for (const s of SUBJECTS) if (laneIndex[s.name] === undefined) laneIndex[s.name] = lane++;
+    for (const s of [...core, ...other]) laneIndex[s.name] = lane++;
   }
   function computeHasInRange() {
     hasInRange = new Uint8Array(N);
-    const rank = { textbook: 0, edition: 1, subject: 2, stage: 3 };
+    const rank = { textbook: 0, kp: 1, cluster: 2, subject: 3 };
     const order = nodes.map((n, i) => i).sort((a, b) => rank[nodes[a].type] - rank[nodes[b].type]);
     for (const i of order) {
       const n = nodes[i];
       let self = false;
       if (yearRange === 'all') self = true;
       else { const lo = yearRange[0], hi = yearRange[1]; self = yearMean[i] >= lo - 0.5 && yearMean[i] <= hi + 0.5; }
-      const ch = childrenOf[i] || [];
+      const ch = childrenHier[i] || [];
       let child = false; for (const c of ch) if (hasInRange[c]) child = true;
       hasInRange[i] = (self || child) ? 1 : 0;
     }
@@ -162,7 +162,9 @@
   // ---------- 布局 ----------
   function applyLayout(mode, instant) {
     layoutMode = mode;
-    document.body.setAttribute('data-layout', mode === 'scroll' ? 'scroll' : 'other');
+    document.body.setAttribute('data-layout', mode === 'scroll' ? 'scroll' : mode === 'heatmap' ? 'heatmap' : 'other');
+    if (mode === 'heatmap') { enterHeatmap(); return; }
+    exitHeatmap();
     if (mode === 'force') {
       for (const n of nodes) { n.tx = n.x; n.ty = n.y; n.tz = 0; }
     } else if (mode === 'scroll') {
@@ -172,21 +174,16 @@
     } else if (mode === 'sphere' || mode === 'tornado' || mode === 'ring') {
       layout3D(mode);
     }
+    lastCanvasLayout = mode;
     if (instant) { for (const n of nodes) { n.cx = n.tx; n.cy = n.ty; n.cz = n.tz; } computeBounds(); }
     else { startTransition(); }
   }
+  function enterHeatmap() { canvas.style.display = 'none'; const h = $('#heatmap'); if (h) h.classList.add('open'); }
+  function exitHeatmap() { canvas.style.display = 'block'; const h = $('#heatmap'); if (h) h.classList.remove('open'); }
 
-  // 长卷：横轴=年级，纵轴=学科泳道
   function layoutScroll() {
     const nLanes = Object.keys(laneIndex).length || 1;
     const yMid = (nLanes - 1) / 2;
-    // 同 (学科, 年级桶) 的教科书计数，用于纵向铺开
-    const cellCount = {}, cellIdx = {};
-    for (const n of nodes) {
-      if (n.type !== 'textbook') continue;
-      const key = n.subject + '|' + Math.round(yearMean[n.i]);
-      cellCount[key] = (cellCount[key] || 0) + 1;
-    }
     for (const n of nodes) {
       const yN = yearMean[n.i];
       const xn = clamp((yN - 1) / 12, 0, 1);
@@ -194,66 +191,57 @@
       const lane = laneIndex[n.subject] !== undefined ? laneIndex[n.subject] : 0;
       const Y = (lane - yMid) * LANE_GAP;
       if (n.type === 'textbook') {
-        const key = n.subject + '|' + Math.round(yN);
-        const m = cellCount[key]; const k = (cellIdx[key] = (cellIdx[key] || 0)); cellIdx[key]++;
-        const off = (k - (m - 1) / 2) * 15;
-        n.tx = X + (((n.i * 53) % 17) - 8) * 4;
-        n.ty = Y + off;
+        const p = nodes[n.parent];
+        n.tx = (p ? p.tx : X) + (((n.i * 53) % 17) - 8) * 3;
+        n.ty = (p ? p.ty : Y) + (((n.i * 31) % 13) - 6) * 3;
         n.tz = 0;
       } else {
         n.tx = X; n.ty = Y; n.tz = 0;
       }
     }
   }
-
-  // 矩阵：学科(行) × 年级桶(列)
   function layoutGrid() {
     const nLanes = Object.keys(laneIndex).length || 1;
     const yMid = (nLanes - 1) / 2;
-    const cols = 13; // 年级 1..13
+    const cols = 13;
     const colW = SCALE_W / cols;
     const gridX = (c) => (c - (cols - 1) / 2) * colW;
     const gridY = (lane) => (lane - yMid) * LANE_GAP * 1.4;
     for (const n of nodes) {
       const lane = laneIndex[n.subject] !== undefined ? laneIndex[n.subject] : 0;
       const col = clamp(Math.round(yearMean[n.i]) - 1, 0, cols - 1);
-      n.tx = gridX(col); n.ty = gridY(lane); n.tz = 0;
+      if (n.type === 'textbook') {
+        const p = nodes[n.parent];
+        n.tx = (p ? p.tx : gridX(col)) + (((n.i * 53) % 17) - 8) * 3;
+        n.ty = (p ? p.ty : gridY(lane)) + (((n.i * 31) % 13) - 6) * 3;
+        n.tz = 0;
+      } else { n.tx = gridX(col); n.ty = gridY(lane); n.tz = 0; }
     }
   }
-
-  // 3D：球体 / 龙卷风 / 环状
   function layout3D(mode) {
     const nLanes = Object.keys(laneIndex).length || 1;
-    const R = 1500;
-    const sphereR = 1750;
+    const R = 1500, sphereR = 1750;
     for (const n of nodes) {
       const lane = laneIndex[n.subject] !== undefined ? laneIndex[n.subject] : 0;
-      const latN = (lane / Math.max(1, nLanes - 1)) * Math.PI - Math.PI / 2; // -π/2..π/2
-      const lon = ((yearMean[n.i] - 1) / 12) * TAU - Math.PI;                 // 经度按年级
+      const latN = (lane / Math.max(1, nLanes - 1)) * Math.PI - Math.PI / 2;
+      const lon = ((yearMean[n.i] - 1) / 12) * TAU - Math.PI;
       if (mode === 'sphere') {
         const r = sphereR * (0.6 + 0.4 * (n.type === 'textbook' ? 0.5 : 1));
         const cl = Math.cos(latN), sl = Math.sin(latN);
-        n.tx = r * cl * Math.cos(lon);
-        n.ty = r * sl;
-        n.tz = r * cl * Math.sin(lon);
+        n.tx = r * cl * Math.cos(lon); n.ty = r * sl; n.tz = r * cl * Math.sin(lon);
       } else if (mode === 'tornado') {
-        // 年级越高 → 半径越小、越高
         const h = (yearMean[n.i] / 13) * 2600 - 1300;
         const rad = R * (1.05 - 0.7 * (yearMean[n.i] / 13)) * (n.type === 'textbook' ? 0.85 : 1);
-        n.tx = rad * Math.cos(lon);
-        n.ty = h;
-        n.tz = rad * Math.sin(lon);
-      } else { // ring 管状
+        n.tx = rad * Math.cos(lon); n.ty = h; n.tz = rad * Math.sin(lon);
+      } else {
         const h = (yearMean[n.i] / 13) * 2400 - 1200;
         const rad = R * (n.type === 'textbook' ? 0.9 : 1);
-        n.tx = rad * Math.cos(lon);
-        n.ty = h;
-        n.tz = rad * Math.sin(lon);
+        n.tx = rad * Math.cos(lon); n.ty = h; n.tz = rad * Math.sin(lon);
       }
     }
   }
 
-  // ---------- 布局过渡（保持视角）----------
+  // ---------- 布局过渡 ----------
   let transition = null;
   function startTransition() {
     if (reduceMotion) { for (const n of nodes) { n.cx = n.tx; n.cy = n.ty; n.cz = n.tz; } computeBounds(); return; }
@@ -290,76 +278,76 @@
     return { sx, sy, scale, depth: z2, sz: Math.max(0.6, n.r * cam.scale * scale) };
   }
 
-  // ---------- 可见度计算 ----------
+  // ---------- 可见度计算（资源暗层默认隐藏）----------
   function computeVis() {
     for (let i = 0; i < N; i++) {
       const n = nodes[i];
       let v = 1;
-      if (stageFilter !== 'all') {
-        if (n.type === 'stage') v = (n.stage === stageFilter) ? 1 : 0;
-        else v = (n.stage === stageFilter) ? 1 : 0;
-      }
       if (hiddenSubjects.has(n.subject)) v = 0;
       if (yearRange !== 'all' && !hasInRange[i]) v = 0;
-      if (publisherFilter && (n.type === 'edition' || n.type === 'textbook')) {
-        v = (n.publisher === publisherFilter) ? 1 : 0.12;
-      }
+      if (n.type === 'textbook' && !resourceOn) v = 0;
       visTarget[i] = v;
     }
   }
 
-  // ---------- 选择脉络 ----------
+  // ---------- 选择脉络（层级 + 依赖）----------
   function selectNode(i, fromUser) {
     selIdx = i;
-    upSet.clear(); downSet.clear(); crossSet.clear();
+    selUpHier.clear(); selDownHier.clear(); selUpDep.clear(); selDownDep.clear(); inChain.clear();
     if (i == null) { render(); updatePanel(null); return; }
-    // 向上（祖先）
-    const upQ = [i]; upSet.add(i);
-    while (upQ.length) { const c = upQ.pop(); for (const p of (parentsOf[c] || [])) if (!upSet.has(p)) { upSet.add(p); upQ.push(p); } }
-    // 向下（后代）
-    const dnQ = [i]; downSet.add(i);
-    while (dnQ.length) { const c = dnQ.pop(); for (const ch of (childrenOf[c] || [])) if (!downSet.has(ch)) { downSet.add(ch); dnQ.push(ch); } }
-    // 跨学段主线（同名学科桥）
-    if (nodes[i].type === 'subject' || nodes[i].type === 'stage') {
-      for (const l of links) if (l.cross) { if (l.s === i || l.t === i) { crossSet.add(l.s); crossSet.add(l.t); } }
-    }
+    walk(selUpHier, i, parentsHier);
+    walk(selDownHier, i, childrenHier);
+    walk(selUpDep, i, parentsPre);
+    walk(selDownDep, i, childrenPre);
+    inChain.add(i);
+    for (const s of [selUpHier, selDownHier, selUpDep, selDownDep]) for (const x of s) inChain.add(x);
     render();
     updatePanel(i);
     if (fromUser) $('#panel').classList.add('open');
   }
+  function walk(set, start, adj) {
+    const q = [start];
+    while (q.length) { const c = q.pop(); for (const p of (adj[c] || [])) if (!set.has(p)) { set.add(p); q.push(p); } }
+  }
 
   // ---------- 渲染 ----------
-  let dashPhase = 0, lastT = 0, looping = false;
+  let dashPhase = 0, lastT = 0;
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
-
     const hasSel = selIdx != null;
+    const zoom = cam.scale;
+
     // 连线
     ctx.lineCap = 'round';
     for (const l of links) {
       const a = nodes[l.s], b = nodes[l.t];
       const va = visCur[l.s], vb = visCur[l.t];
       if (va < 0.04 && vb < 0.04) continue;
+      if (l.kind === 'resource') {
+        if (!resourceOn) continue;
+        if (va < 0.05 && vb < 0.05) continue;
+        const pa = project(a), pb = project(b);
+        ctx.strokeStyle = `rgba(${linkRGB},${0.12 * Math.min(va, vb)})`;
+        ctx.lineWidth = 0.5;
+        ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
+        continue;
+      }
       const pa = project(a), pb = project(b);
-      let stroke, lw, alpha;
-      if (l.cross) {
-        if (hasSel && (selIdx === l.s || selIdx === l.t)) { stroke = `rgba(${goldRGB},0.9)`; lw = 2; }
-        else { stroke = `rgba(${goldRGB},${0.18 * Math.min(va, vb)})`; lw = 1; }
-        if (visCur[l.s] < 0.05 && visCur[l.t] < 0.05) continue;
-        ctx.setLineDash(hasSel && (selIdx === l.s || selIdx === l.t) ? [6, 6] : [3, 7]);
-        ctx.lineDashOffset = -dashPhase * 12;
-      } else {
-        const onUp = hasSel && upSet.has(l.s) && upSet.has(l.t);
-        const onDown = hasSel && downSet.has(l.s) && downSet.has(l.t);
-        const onChain = onUp || onDown;
-        if (onChain) {
-          stroke = onUp ? `rgba(${goldRGB},0.85)` : `rgba(${coolRGB},0.85)`;
-          lw = clamp((pa.sz + pb.sz) / 14, 1, 3);
-        } else {
-          stroke = `rgba(${linkRGB},${0.10 * Math.min(va, vb)})`;
-          lw = 0.6;
-        }
+      let stroke, lw;
+      if (l.kind === 'pre') {
+        const onUp = hasSel && selUpDep.has(l.s) && selUpDep.has(l.t);
+        const onDown = hasSel && selDownDep.has(l.s) && selDownDep.has(l.t);
+        if (onUp) { stroke = `rgba(${goldRGB},0.85)`; lw = clamp((pa.sz + pb.sz) / 12, 1.2, 3.2); }
+        else if (onDown) { stroke = `rgba(${coolRGB},0.85)`; lw = clamp((pa.sz + pb.sz) / 12, 1.2, 3.2); }
+        else { stroke = `rgba(${linkRGB},${0.10 * Math.min(va, vb)})`; lw = 0.6; }
+        ctx.setLineDash([]);
+      } else { // hier
+        const onUp = hasSel && selUpHier.has(l.s) && selUpHier.has(l.t);
+        const onDown = hasSel && selDownHier.has(l.s) && selDownHier.has(l.t);
+        if (onUp) { stroke = `rgba(${goldRGB},0.7)`; lw = clamp((pa.sz + pb.sz) / 16, 1, 2.6); }
+        else if (onDown) { stroke = `rgba(${coolRGB},0.7)`; lw = clamp((pa.sz + pb.sz) / 16, 1, 2.6); }
+        else { stroke = `rgba(${linkRGB},${0.09 * Math.min(va, vb)})`; lw = 0.6; }
         ctx.setLineDash([]);
       }
       ctx.strokeStyle = stroke; ctx.lineWidth = lw * (pb.scale + pa.scale) / 2;
@@ -367,70 +355,80 @@
     }
     ctx.setLineDash([]);
 
-    // 节点
-    for (let i = 0; i < N; i++) {
+    // 节点（先画教科书资源层，再画知识点/簇/学科，保证层级清晰）
+    const order = nodes.map((n, i) => i).sort((a, b) => typeRank(nodes[a].type) - typeRank(nodes[b].type));
+    for (const i of order) {
       const n = nodes[i];
       const v = visCur[i];
       if (v < 0.03) continue;
+      if (n.type === 'textbook' && !resourceOn) continue;
       const p = project(n);
-      if (p.sx < -60 || p.sx > W + 60 || p.sy < -60 || p.sy > H + 60) continue;
+      if (p.sx < -80 || p.sx > W + 80 || p.sy < -80 || p.sy > H + 80) continue;
       const isSel = i === selIdx;
-      const inChain = hasSel && (upSet.has(i) || downSet.has(i) || crossSet.has(i));
+      const inUp = hasSel && (selUpHier.has(i) || selUpDep.has(i));
+      const inDown = hasSel && (selDownHier.has(i) || selDownDep.has(i));
       let alpha = v;
-      if (hasSel && !inChain) alpha *= 0.14;
-      // 辉光
+      if (hasSel && !inChain.has(i)) alpha *= 0.13;
+
       const glow = glowSprite(n.color);
-      const haloR = p.sz * (n.type === 'textbook' ? 3.2 : 4.2);
-      ctx.globalAlpha = alpha * (n.type === 'textbook' ? 0.5 : 0.7);
+      const mag = 1 + Math.min(1.4, Math.log2(zoom + 1) * 0.5); // os-taxonomy 放大辉光
+      const haloBase = n.type === 'textbook' ? 3.0 : n.type === 'kp' ? 4.6 : 3.8;
+      const haloR = p.sz * haloBase * mag;
+      ctx.globalAlpha = alpha * (n.type === 'textbook' ? 0.42 : 0.7);
       ctx.drawImage(glow, p.sx - haloR, p.sy - haloR, haloR * 2, haloR * 2);
-      // 核心
+
+      // 核心（带高光，模拟脏化放大质感）
       ctx.globalAlpha = alpha;
-      ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.max(1.1, p.sz), 0, TAU);
+      const cr = Math.max(1.1, p.sz);
+      ctx.beginPath(); ctx.arc(p.sx, p.sy, cr, 0, TAU);
       ctx.fillStyle = n.color; ctx.fill();
       if (n.type !== 'textbook') {
-        ctx.lineWidth = isSel ? 2.2 : 1; ctx.strokeStyle = isSel ? '#fff' : hexA('#ffffff', 0.5); ctx.stroke();
+        // 内高光
+        ctx.beginPath(); ctx.arc(p.sx - cr * 0.28, p.sy - cr * 0.28, cr * 0.5, 0, TAU);
+        ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fill();
+        ctx.lineWidth = isSel ? 2.4 : 1; ctx.strokeStyle = isSel ? '#fff' : hexA('#ffffff', 0.5);
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, cr, 0, TAU); ctx.stroke();
       }
+      // 先修/后继 着色环
+      if (inUp && !isSel) { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(p.sx, p.sy, cr + 3, 0, TAU); ctx.strokeStyle = `rgba(${goldRGB},0.9)`; ctx.lineWidth = 1.6; ctx.stroke(); }
+      else if (inDown && !isSel) { ctx.globalAlpha = alpha; ctx.beginPath(); ctx.arc(p.sx, p.sy, cr + 3, 0, TAU); ctx.strokeStyle = `rgba(${coolRGB},0.9)`; ctx.lineWidth = 1.6; ctx.stroke(); }
       // 选中环
       if (isSel) {
-        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.max(6, p.sz + 5), 0, TAU);
+        ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.max(7, cr + 6), 0, TAU);
         ctx.strokeStyle = `rgba(${goldRGB},0.95)`; ctx.lineWidth = 2; ctx.stroke();
       }
       ctx.globalAlpha = 1;
-      // 标签（大节点或选中/悬停）
-      if ((n.type !== 'textbook' && p.sz > 3) || isSel || i === hoverIdx) {
-        const label = n.type === 'textbook' ? n.stage + '·' + (n.gradeLabel || n.subject) : n.name;
-        ctx.font = `${n.type === 'stage' ? 600 : 500} ${clamp(p.sz * 1.4 + 9, 9, 15)}px "Noto Sans SC", sans-serif`;
+
+      // 标签
+      const showLabel = (n.type === 'subject' && p.sz > 2) || (n.type === 'cluster' && (p.sz > 5 || isSel)) || (n.type === 'kp' && (p.sz > 4 || isSel || i === hoverIdx)) || (n.type === 'textbook' && resourceOn && (p.sz > 3 || i === hoverIdx));
+      if (showLabel) {
+        const label = n.type === 'textbook' ? (n.gradeLabel || n.name) : n.name;
+        ctx.font = `${n.type === 'subject' ? 600 : n.type === 'cluster' ? 550 : 500} ${clamp(p.sz * 1.3 + 9, 9, 15)}px "Noto Sans SC", sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-        ctx.lineWidth = 3; ctx.strokeStyle = labelHalo; ctx.strokeText(label, p.sx, p.sy - p.sz - 4);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = labelHalo; ctx.strokeText(label, p.sx, p.sy - p.sz - 4);
         ctx.fillStyle = `rgba(${nodeRingRGB},${alpha})`; ctx.fillText(label, p.sx, p.sy - p.sz - 4);
       }
     }
     ctx.globalAlpha = 1;
   }
+  function typeRank(t) { return t === 'textbook' ? 0 : t === 'kp' ? 1 : t === 'cluster' ? 2 : 3; }
 
   // ---------- 动画循环 ----------
   function loop(t) {
+    if (layoutMode === 'heatmap') { requestAnimationFrame(loop); return; }
     const dt = Math.min(0.05, (t - lastT) / 1000 || 0); lastT = t;
     dashPhase += dt;
-    // 布局过渡
     if (transition) {
       transition.t += dt / transition.dur;
-      const k = easeInOut(clamp(transition.t, 0, 1));
-      for (const n of nodes) { n.cx = lerp(n.cx, n.tx, k > 1 ? 1 : (transition.t < 0.06 ? 0.5 : 0.12)); n.cy = lerp(n.cy, n.ty, k > 1 ? 1 : 0.12); n.cz = lerp(n.cz, n.tz, 0.12); }
-      // 平滑收敛
-      for (const n of nodes) { n.cx += (n.tx - n.cx) * (transition.t > 0.9 ? 0.3 : 0.08); n.cy += (n.ty - n.cy) * 0.08; n.cz += (n.tz - n.cz) * 0.08; }
+      for (const n of nodes) { n.cx = lerp(n.cx, n.tx, 0.12); n.cy = lerp(n.cy, n.ty, 0.12); n.cz = lerp(n.cz, n.tz, 0.12); }
       if (transition.t >= 1) { for (const n of nodes) { n.cx = n.tx; n.cy = n.ty; n.cz = n.tz; } transition = null; computeBounds(); }
     }
-    // 相机补间
     if (camTween) {
       camTween.t += dt / camTween.dur;
-      const k = easeInOut(clamp(camTween.t, 0, 1));
       cam.x = lerp(cam.x, camTween.x, 0.18); cam.y = lerp(cam.y, camTween.y, 0.18); cam.scale = lerp(cam.scale, camTween.scale, 0.18);
       if (camTween.t >= 1) { cam.x = camTween.x; cam.y = camTween.y; cam.scale = camTween.scale; camTween = null; }
     }
-    // 可见度补间
-    if (visCur && visTarget) { let changed = false; for (let i = 0; i < N; i++) { const d = visTarget[i] - visCur[i]; if (Math.abs(d) > 0.002) { visCur[i] += d * 0.18; changed = true; } else visCur[i] = visTarget[i]; } }
-    // 自转
+    if (visCur && visTarget) { for (let i = 0; i < N; i++) { const d = visTarget[i] - visCur[i]; if (Math.abs(d) > 0.002) visCur[i] += d * 0.18; else visCur[i] = visTarget[i]; } }
     if (autoRotate && (layoutMode === 'sphere' || layoutMode === 'tornado' || layoutMode === 'ring')) cam.rotY += dt * 0.25;
     if (hoverIdx != null) updateTooltip();
     render();
@@ -455,7 +453,7 @@
       drag.x = e.clientX; drag.y = e.clientY; drag.camx = cam.x; drag.camy = cam.y;
     } else {
       const i = pick(e);
-      if (i !== hoverIdx) { hoverIdx = i; canvas.style.cursor = i != null ? 'pointer' : 'grab'; }
+      if (i !== hoverIdx) { hoverIdx = i; canvas.style.cursor = i != null ? 'pointer' : 'grab'; if (i == null) $('#tooltip').hidden = true; }
     }
   });
   canvas.addEventListener('pointerup', (e) => {
@@ -466,7 +464,6 @@
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const factor = Math.pow(1.0015, -e.deltaY);
-    // 以光标为中心缩放
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
     const wx = (mx - W / 2) / cam.scale + cam.x, wy = (my - H / 2) / cam.scale + cam.y;
@@ -485,6 +482,7 @@
     let best = null, bestD = 1e9;
     for (let i = 0; i < N; i++) {
       if (visCur[i] < 0.1) continue;
+      if (nodes[i].type === 'textbook' && !resourceOn) continue;
       const p = project(nodes[i]);
       const d = Math.hypot(p.sx - mx, p.sy - my);
       const hit = Math.max(p.sz + 4, nodes[i].type === 'textbook' ? 6 : 9);
@@ -496,117 +494,164 @@
   function updateTooltip() {
     const tt = $('#tooltip'); const n = nodes[hoverIdx];
     if (!n) { tt.hidden = true; return; }
-    const kindMap = { stage: '学段', subject: '学科', edition: '版本', textbook: '教科书' };
-    let info = n.name;
-    if (n.type === 'textbook') info = n.filename || n.name;
-    else if (n.type === 'edition') info = `${n.edition} · ${n.textbooks} 册`;
-    else if (n.type === 'subject') info = `${n.subject} · ${n.stage || ''}`;
-    tt.innerHTML = `<span class="tt-kind">${kindMap[n.type]}</span>${info}`;
+    const kindMap = { subject: '学科', cluster: '领域簇', kp: '知识点', textbook: '教科书' };
+    tt.innerHTML = `<span class="tt-kind">${kindMap[n.type]}</span>${n.name}`;
     const p = project(n); tt.style.left = p.sx + 'px'; tt.style.top = p.sy + 'px'; tt.hidden = false;
   }
 
   // ---------- 详情面板 ----------
+  function githubUrl(path) {
+    if (!path) return null;
+    const enc = path.split('/').map(encodeURIComponent).join('/');
+    return `https://github.com/TapXWorld/ChinaTextbook/blob/master/${enc}`;
+  }
+  function gradeLabelOf(n) {
+    if (n.grade == null) return '';
+    const g = Math.round(n.grade);
+    if (g >= 1 && g <= 6) return '小学 ' + g + ' 年级';
+    if (g >= 7 && g <= 9) return '初中 ' + (g - 6) + ' 年级';
+    if (g >= 10 && g <= 12) return '高中 ' + (g - 9) + ' 年级';
+    if (g >= 13) return '大学';
+    return '第 ' + g + ' 级';
+  }
   function updatePanel(i) {
     const panel = $('#panel');
     if (i == null) { panel.classList.remove('open'); return; }
     const n = nodes[i];
-    const kindMap = { stage: '学段', subject: '学科', edition: '版本', textbook: '教科书' };
+    const kindMap = { subject: '学科', cluster: '领域簇', kp: '知识点', textbook: '教科书' };
     $('#p-kind').textContent = kindMap[n.type];
-    $('#p-title').textContent = n.type === 'textbook' ? (n.filename || n.name) : n.name;
+    $('#p-title').textContent = n.name;
 
-    // 元信息徽章
     const meta = $('#p-meta'); meta.innerHTML = '';
     const addMeta = (k, v, color) => {
       const el = document.createElement('span'); el.className = 'pmeta';
       el.innerHTML = (color ? `<span class="dot" style="background:${color}"></span>` : '') + `<span class="pm-k">${k}</span> ${v}`;
       meta.appendChild(el);
     };
-    if (n.stage) addMeta('学段', n.stage);
     if (n.subject) addMeta('学科', n.subject, n.color);
-    if (n.edition) addMeta('版本', n.edition);
-    if (n.publisher) addMeta('出版方', n.publisher);
-    if (n.gradeLabel) addMeta('年级', n.gradeLabel);
-    if (n.year) addMeta('年级序', '第 ' + (n.year <= 12 ? Math.round(n.year) : '大学') + ' 级');
-    if (n.size) addMeta('大小', (n.size / 1048576).toFixed(1) + ' MB');
+    if (n.type === 'kp') addMeta('年级', gradeLabelOf(n));
+    if (n.type === 'textbook') { if (n.stage) addMeta('学段', n.stage); if (n.gradeLabel) addMeta('年级', n.gradeLabel); if (n.publisher) addMeta('出版方', n.publisher); }
+    if (n.type === 'subject') { addMeta('核心', n.core ? '精修学科' : '占位学科'); if (n.gradeMin != null) addMeta('年级跨度', gradeLabelOf({ grade: n.gradeMin }) + '～' + gradeLabelOf({ grade: n.gradeMax })); }
+    if (n.type === 'cluster') addMeta('知识点', n.kpCount + ' 个');
 
     // 说明
     const descBlock = $('#p-desc-block'), descEl = $('#p-desc'), descLabel = $('#p-desc-label');
+    $('#p-actions').innerHTML = '';
     if (n.type === 'textbook') {
       descLabel.textContent = '这本教科书';
-      descEl.innerHTML = `收录于 <b>${n.edition}</b>（${n.publisher}），属${n.stage}${n.subject ? '·' + n.subject : ''}。${n.wusi ? '该版本为<b>五·四学制</b>对应教材。' : ''}点击下方按钮可在 GitHub 仓库中直接查看或下载原始 PDF。`;
-    } else if (n.type === 'edition') {
-      descLabel.textContent = '关于此版本';
-      descEl.innerHTML = `<b>${n.edition}</b> 是 <b>${n.subject}</b> 在 <b>${n.stage}</b> 的一个教材版本，由 <b>${n.publisher}</b> 出版，共收录 <b>${n.textbooks}</b> 册教科书。同一学科往往有多个版本（如人教版、北师大版等），这正是教材市场的版本多样性。`;
-    } else if (n.type === 'subject') {
-      descLabel.textContent = '关于此学科';
-      const stages = (SUBJECTS.find(s => s.name === n.subject) || {}).stages || [];
-      descEl.innerHTML = `<b>${n.subject}</b> 在 <b>${n.stage}</b> 学段开设。它还在 ${stages.filter(s => s !== n.stage).join('、') || '本学段'} 出现，横跨十二年——选中后，星图中会以金色虚线连起它在各学段的「长卷主线」。`;
+      descEl.innerHTML = `收录于 <b>${n.publisher || '未知出版方'}</b>，属 <b>${n.subject}</b>（${n.stage}）。它是该知识点的<b>真实教材资源</b>——图谱以知识点为主干，教材作为可展开的暗资源层。`;
+    } else if (n.type === 'cluster') {
+      descLabel.textContent = '关于此领域簇';
+      descEl.innerHTML = `<b>${n.name}</b> 是 <b>${n.subject}</b> 的一个领域簇，下辖 <b>${n.kpCount}</b> 个知识点。选中任一知识点，可见其先修（金色）与后继（靛蓝）依赖脉络。`;
+    } else if (n.type === 'kp') {
+      descLabel.textContent = '关于此知识点';
+      descEl.innerHTML = `<b>${n.name}</b> 属 <b>${n.subject}</b>（${gradeLabelOf(n)}）。它是十二年知识长卷中的一个最小教学单元；下方的先修与后继，勾勒出它在学科体系中的依赖位置。`;
     } else {
-      descLabel.textContent = '关于此学段';
-      descEl.innerHTML = `<b>${n.stage}</b> 学段，是这条十二年长卷的一段。下方列出其涵盖的学科与版本规模。`;
+      descLabel.textContent = '关于此学科';
+      descEl.innerHTML = `<b>${n.name}</b> 共 <b>${n.kpCount}</b> 个知识点、<b>${n.clusterCount}</b> 个领域簇，跨度 ${gradeLabelOf({ grade: n.gradeMin })}～${gradeLabelOf({ grade: n.gradeMax })}。${n.core ? '这是<b>精修学科</b>，知识点由人工细构。' : '这是<b>占位学科</b>，知识点为示意结构。'}`;
     }
 
     // 面包屑（教科书）
     const bcBlock = $('#p-path-block');
     if (n.type === 'textbook' && n.path) {
       bcBlock.hidden = false;
-      $('#p-breadcrumb').innerHTML = n.path.split('/').map((seg, k, arr) => {
-        const cls = k === 0 ? 'bc-stage' : '';
-        return `<span class="${cls}">${seg}</span>${k < arr.length - 1 ? '<span class="bc-sep">/</span>' : ''}`;
-      }).join('');
+      $('#p-breadcrumb').innerHTML = n.path.split('/').map((seg, k, arr) => `<span class="${k === 0 ? 'bc-stage' : ''}">${seg}</span>${k < arr.length - 1 ? '<span class="bc-sep">/</span>' : ''}`).join('');
     } else bcBlock.hidden = true;
 
-    // 列表（版本/学科/学段→教科书或子项）
+    // 列表（先修/后继/下属/资源）
     const listBlock = $('#p-list-block'), listEl = $('#p-list'), listLabel = $('#p-list-label');
     listEl.innerHTML = '';
-    let listItems = [];
-    if (n.type === 'edition') {
-      listLabel.textContent = '包含的教科书（' + n.textbooks + '）';
-      listItems = (childrenOf[i] || []).map(c => nodes[c]);
+    let listItems = [], label = '';
+    if (n.type === 'kp') {
+      const pre = (parentsPre[i] || []).map(c => nodes[c]);
+      const dep = (childrenPre[i] || []).map(c => nodes[c]);
+      if (pre.length) { label = '先修知识点（' + pre.length + '）'; listItems = pre; }
+      else if (dep.length) { label = '后继知识点（' + dep.length + '）'; listItems = dep; }
+      else { label = '依赖'; listItems = []; }
+      // 若同时有先修与后继，先修优先展示；并列给出按钮切换
+      $('#p-dep-toggle').hidden = !(pre.length && dep.length);
+      if (pre.length && dep.length) {
+        $('#p-dep-toggle').onclick = () => {
+          const showing = $('#p-dep-toggle').dataset.mode === 'pre';
+          $('#p-dep-toggle').dataset.mode = showing ? 'dep' : 'pre';
+          $('#p-dep-toggle').textContent = showing ? '查看后继 ▸' : '◂ 查看先修';
+          renderKpList(showing ? dep : pre, showing ? '后继知识点（' + dep.length + '）' : '先修知识点（' + pre.length + '）');
+        };
+        $('#p-dep-toggle').dataset.mode = 'pre';
+        $('#p-dep-toggle').textContent = '查看后继 ▸';
+      }
+      renderKpList(listItems, label, true);
+      // 资源教材
+      const res = (childrenRes[i] || []).map(c => nodes[c]);
+      if (res.length) {
+        const rl = document.createElement('li'); rl.className = 'res-head'; rl.textContent = '可展开教材资源（' + res.length + ' 册）';
+        listEl.appendChild(rl);
+        res.slice(0, 12).forEach(c => {
+          const li = document.createElement('li');
+          const dot = document.createElement('span'); dot.className = 'pl-dot'; dot.style.background = c.color;
+          const name = document.createElement('span'); name.textContent = c.gradeLabel ? c.gradeLabel + ' · ' + c.name : c.name;
+          li.appendChild(dot); li.appendChild(name);
+          const u = githubUrl(c.path);
+          if (u) { const a = document.createElement('a'); a.className = 'pl-grp'; a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '↗'; li.appendChild(a); }
+          li.addEventListener('click', (e) => { if (e.target.tagName !== 'A') selectNode(c.i, true); });
+          listEl.appendChild(li);
+        });
+        if (res.length > 12) { const more = document.createElement('li'); more.className = 'pl-more'; more.textContent = '…另有 ' + (res.length - 12) + ' 册'; listEl.appendChild(more); }
+      }
+      listBlock.hidden = listItems.length === 0 && listEl.querySelectorAll('li').length === 0;
+      listBlock.style.display = listBlock.hidden ? 'none' : '';
+      return;
+    } else if (n.type === 'cluster') {
+      label = '知识点（' + (childrenHier[i] || []).length + '）';
+      listItems = (childrenHier[i] || []).map(c => nodes[c]);
     } else if (n.type === 'subject') {
-      listLabel.textContent = '包含的版本（' + (childrenOf[i] || []).length + '）';
-      listItems = (childrenOf[i] || []).map(c => nodes[c]);
-    } else if (n.type === 'stage') {
-      listLabel.textContent = '包含的学科（' + (childrenOf[i] || []).length + '）';
-      listItems = (childrenOf[i] || []).map(c => nodes[c]);
+      label = '领域簇（' + (childrenHier[i] || []).length + '）';
+      listItems = (childrenHier[i] || []).map(c => nodes[c]);
     }
+    if (n.type === 'textbook') {
+      const u = githubUrl(n.path);
+      const acts = $('#p-actions');
+      if (u) {
+        const a1 = document.createElement('a'); a1.className = 'btn-ghost'; a1.href = u; a1.target = '_blank'; a1.rel = 'noopener'; a1.innerHTML = '<span>在仓库查看</span><span class="btn-ico-sm">↗</span>'; acts.appendChild(a1);
+        const raw = u.replace('/blob/master/', '/raw/master/');
+        const a2 = document.createElement('a'); a2.className = 'btn-ghost'; a2.href = raw; a2.target = '_blank'; a2.rel = 'noopener'; a2.innerHTML = '<span>下载原始 PDF</span><span class="btn-ico-sm">↓</span>'; acts.appendChild(a2);
+        const a3 = document.createElement('button'); a3.className = 'btn-ghost'; a3.type = 'button'; a3.textContent = '复制仓库路径'; a3.addEventListener('click', () => { navigator.clipboard?.writeText(n.path || ''); toast('已复制路径'); }); acts.appendChild(a3);
+      }
+      listBlock.hidden = true;
+      $('#p-dep-toggle').hidden = true;
+      panel.classList.add('open');
+      return;
+    }
+    listLabel.textContent = label;
     if (listItems.length) {
-      listBlock.hidden = false;
-      listItems.sort((a, b) => (a.year || 0) - (b.year || 0)).forEach(c => {
+      listBlock.hidden = false; listBlock.style.display = '';
+      listItems.sort((a, b) => (a.grade || 0) - (b.grade || 0)).forEach(c => {
         const li = document.createElement('li');
         const dot = document.createElement('span'); dot.className = 'pl-dot'; dot.style.background = c.color;
-        const name = document.createElement('span'); name.textContent = c.type === 'textbook' ? (c.gradeLabel ? c.gradeLabel + ' · ' + c.name : c.name) : c.name;
+        const name = document.createElement('span'); name.textContent = c.name;
         li.appendChild(dot); li.appendChild(name);
-        if (c.type === 'textbook' && c.gradeLabel) { const g = document.createElement('span'); g.className = 'pl-grp'; g.textContent = c.gradeLabel; li.appendChild(g); }
+        if (c.grade) { const g = document.createElement('span'); g.className = 'pl-grp'; g.textContent = gradeLabelOf(c); li.appendChild(g); }
         li.addEventListener('click', () => selectNode(c.i, true));
         listEl.appendChild(li);
       });
     } else listBlock.hidden = true;
 
-    // 操作按钮
-    const acts = $('#p-actions'); acts.innerHTML = '';
-    if (n.type === 'textbook' && n.url) {
-      const a1 = document.createElement('a'); a1.className = 'btn-ghost'; a1.href = n.url; a1.target = '_blank'; a1.rel = 'noopener';
-      a1.innerHTML = '<span>在仓库查看</span><span class="btn-ico-sm">↗</span>'; acts.appendChild(a1);
-      if (n.raw) {
-        const a2 = document.createElement('a'); a2.className = 'btn-ghost'; a2.href = n.raw; a2.target = '_blank'; a2.rel = 'noopener';
-        a2.innerHTML = '<span>下载原始 PDF</span><span class="btn-ico-sm">↓</span>'; acts.appendChild(a2);
-      }
-      const a3 = document.createElement('button'); a3.className = 'btn-ghost'; a3.type = 'button';
-      a3.textContent = '复制仓库路径'; a3.addEventListener('click', () => { navigator.clipboard?.writeText(n.path || ''); toast('已复制路径'); });
-      acts.appendChild(a3);
-    } else if (n.type === 'edition') {
-      const a = document.createElement('button'); a.className = 'btn-ghost'; a.type = 'button';
-      a.innerHTML = '<span>在长卷中查看此版本</span>';
-      a.addEventListener('click', () => { publisherFilter = n.publisher; syncPublisherUI(); computeVis(); $('#pub-overlay').classList.remove('open'); });
-      acts.appendChild(a);
-    } else if (n.type === 'subject') {
-      const a = document.createElement('button'); a.className = 'btn-ghost'; a.type = 'button';
-      a.innerHTML = '<span>沿长卷查看此学科</span>';
-      a.addEventListener('click', () => { applyLayout('scroll'); setLayoutBtn('scroll'); fitCamera(false); });
-      acts.appendChild(a);
-    }
+    $('#p-dep-toggle').hidden = true;
     panel.classList.add('open');
+  }
+  function renderKpList(items, label) {
+    const listBlock = $('#p-list-block'), listEl = $('#p-list'), listLabel = $('#p-list-label');
+    listLabel.textContent = label;
+    listEl.innerHTML = '';
+    items.forEach(c => {
+      const li = document.createElement('li');
+      const dot = document.createElement('span'); dot.className = 'pl-dot'; dot.style.background = c.color;
+      const name = document.createElement('span'); name.textContent = c.name;
+      li.appendChild(dot); li.appendChild(name);
+      if (c.grade) { const g = document.createElement('span'); g.className = 'pl-grp'; g.textContent = gradeLabelOf(c); li.appendChild(g); }
+      li.addEventListener('click', () => selectNode(c.i, true));
+      listEl.appendChild(li);
+    });
   }
 
   function toast(msg, actionLabel, actionFn) {
@@ -618,8 +663,8 @@
   // ---------- 学科 chips / legend / bars ----------
   function buildSubjectChips() {
     const box = $('#subject-chips'); box.innerHTML = '';
-    SUBJECTS.slice().sort((a, b) => (b.textbooks || 0) - (a.textbooks || 0)).forEach(s => {
-      const c = document.createElement('button'); c.className = 'chip'; c.dataset.subject = s.name; c.type = 'button';
+    SUBJECTS.slice().sort((a, b) => (b.kp || 0) - (a.kp || 0)).forEach(s => {
+      const c = document.createElement('button'); c.className = 'chip' + (s.core ? ' core' : ''); c.dataset.subject = s.name; c.type = 'button';
       c.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.name}`;
       c.addEventListener('click', () => {
         if (hiddenSubjects.has(s.name)) hiddenSubjects.delete(s.name); else hiddenSubjects.add(s.name);
@@ -630,11 +675,11 @@
   }
   function buildLegend() {
     const ul = $('#legend-list'); ul.innerHTML = '';
-    SUBJECTS.slice().sort((a, b) => (b.textbooks || 0) - (a.textbooks || 0)).forEach(s => {
+    SUBJECTS.slice().sort((a, b) => (b.kp || 0) - (a.kp || 0)).forEach(s => {
       const li = document.createElement('li'); li.dataset.subject = s.name;
       const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = s.color; dot.style.color = s.color;
-      const name = document.createElement('span'); name.textContent = s.name; name.style.flex = '1';
-      const cnt = document.createElement('span'); cnt.className = 'lg-count'; cnt.textContent = s.textbooks;
+      const name = document.createElement('span'); name.textContent = s.name + (s.core ? '' : ' ·'); name.style.flex = '1';
+      const cnt = document.createElement('span'); cnt.className = 'lg-count'; cnt.textContent = s.kp;
       li.appendChild(dot); li.appendChild(name); li.appendChild(cnt);
       li.addEventListener('click', (e) => { e.stopPropagation(); hiddenSubjects.has(s.name) ? hiddenSubjects.delete(s.name) : hiddenSubjects.add(s.name); computeVis(); syncChip(s.name); });
       ul.appendChild(li);
@@ -646,33 +691,12 @@
   }
   function buildSubjectBars() {
     const box = $('#subject-bars'); box.innerHTML = '';
-    const max = Math.max(...SUBJECTS.map(s => s.textbooks || 0));
-    SUBJECTS.slice().sort((a, b) => (b.textbooks || 0) - (a.textbooks || 0)).slice(0, 12).forEach(s => {
+    const max = Math.max(...SUBJECTS.map(s => s.kp || 0));
+    SUBJECTS.slice().sort((a, b) => (b.kp || 0) - (a.kp || 0)).slice(0, 12).forEach(s => {
       const row = document.createElement('div'); row.className = 'sb-row';
-      row.innerHTML = `<span>${s.name}</span><span class="sb-track"><span class="sb-fill" style="width:${(s.textbooks / max * 100).toFixed(1)}%;background:${s.color}"></span></span><span class="sb-num">${s.textbooks}</span>`;
+      row.innerHTML = `<span>${s.name}</span><span class="sb-track"><span class="sb-fill" style="width:${max ? (s.kp / max * 100).toFixed(1) : 0}%;background:${s.color}"></span></span><span class="sb-num">${s.kp}</span>`;
       box.appendChild(row);
     });
-  }
-
-  // ---------- 出版方列表 ----------
-  function buildPublisherList() {
-    const box = $('#pub-body'); box.innerHTML = '';
-    const map = {};
-    for (const n of nodes) if (n.publisher && (n.type === 'edition' || n.type === 'textbook')) map[n.publisher] = (map[n.publisher] || 0) + 1;
-    const arr = Object.entries(map).sort((a, b) => b[1] - a[1]);
-    arr.forEach(([pub, cnt]) => {
-      const c = document.createElement('button'); c.className = 'pub-chip'; c.dataset.pub = pub; c.type = 'button';
-      c.innerHTML = `<span>${pub}</span><span class="pc-count">${cnt}</span>`;
-      c.addEventListener('click', () => {
-        publisherFilter = (publisherFilter === pub) ? null : pub;
-        $$('#pub-body .pub-chip').forEach(x => x.classList.toggle('is-active', x.dataset.pub === publisherFilter));
-        computeVis();
-      });
-      box.appendChild(c);
-    });
-  }
-  function syncPublisherUI() {
-    $$('#pub-body .pub-chip').forEach(x => x.classList.toggle('is-active', x.dataset.pub === publisherFilter));
   }
 
   // ---------- 年份轴 ----------
@@ -686,62 +710,137 @@
     }
   }
 
+  // ---------- 热力矩阵（学科 × 年级）----------
+  function buildHeatmap() {
+    const root = $('#heatmap'); if (!root) return;
+    const grid = root.querySelector('#heat-grid'); if (!grid) return;
+    grid.innerHTML = '';
+    const data = graph.heat;
+    const grades = data.grades; // 13
+    const globalMax = Math.max(1, ...data.subjects.map(s => Math.max(...s.grades)));
+    // 表头：年级 1..13 含学段底色
+    const head = document.createElement('div'); head.className = 'hm-head';
+    head.appendChild(cellEl('hm-corner', '学科＼年级'));
+    const stageOf = (g) => g <= 6 ? 'e' : g <= 9 ? 'm' : g <= 12 ? 'h' : 'u';
+    for (let g = 1; g <= grades; g++) {
+      const c = cellEl('hm-col-h hm-' + stageOf(g), g === 13 ? '大' : String(g));
+      grid.appendChild(c);
+    }
+    // 行
+    for (const s of data.subjects) {
+      const rowHead = cellEl('hm-row-h' + (s.core ? ' core' : ''), s.name);
+      rowHead.style.borderLeft = '3px solid ' + s.color;
+      grid.appendChild(rowHead);
+      for (let g = 1; g <= grades; g++) {
+        const cnt = s.grades[g - 1];
+        const intensity = cnt / globalMax;
+        const c = cellEl('hm-cell', cnt ? String(cnt) : '');
+        c.style.background = cnt ? hexA(s.color, 0.12 + 0.82 * intensity) : 'rgba(255,255,255,0.025)';
+        if (cnt > globalMax * 0.62) c.style.color = '#0a0c14';
+        c.title = `${s.name} · ${gradeLabelOf({ grade: g })}：${cnt} 个知识点`;
+        c.addEventListener('click', () => focusSubject(s.name));
+        grid.appendChild(c);
+      }
+    }
+    // 网格列数
+    grid.style.gridTemplateColumns = `minmax(110px, 160px) repeat(${grades}, 1fr)`;
+    $('#heatmap-total').textContent = graph.byType.kp + ' 个知识点 · ' + graph.byType.textbook + ' 册真实教材作暗资源';
+  }
+  function cellEl(cls, text) { const d = document.createElement('div'); d.className = cls; if (text != null) d.textContent = text; return d; }
+  function focusSubject(name) {
+    const idx = nodes.findIndex(n => n.type === 'subject' && n.name === name);
+    if (idx == null) return;
+    selectNode(idx, true);
+    // 若在热力视图，切回星图聚焦
+    if (layoutMode === 'heatmap') { applyLayout(lastCanvasLayout || 'force'); }
+    camTween = { x: nodes[idx].cx, y: nodes[idx].cy, scale: clamp(cam.scale * 1.4, 0.15, 6), t: 0, dur: 0.7 };
+    toast(`已定位学科：<b>${name}</b>`);
+  }
+
   // ---------- 移动端 ----------
   function buildMobileSheet() {
     const ms = $('#mobile-stage'); ms.innerHTML = '';
     [['all', '全部'], ['小学', '小学'], ['初中', '初中'], ['高中', '高中'], ['大学', '大学']].forEach(([v, l]) => {
       const b = document.createElement('button'); b.className = 'age-q' + (v === 'all' ? ' is-active' : ''); b.dataset.stage = v; b.textContent = l;
-      b.addEventListener('click', () => { stageFilter = v; $$('#mobile-stage .age-q').forEach(x => x.classList.toggle('is-active', x.dataset.stage === v)); $$('.stage-btn').forEach(x => x.classList.toggle('is-active', x.dataset.stage === v)); computeVis(); });
+      b.addEventListener('click', () => { yearRange = v; $$('#mobile-stage .age-q').forEach(x => x.classList.toggle('is-active', x.dataset.stage === v)); $$('#year-quick .age-q').forEach(x => x.classList.toggle('is-active', x.dataset.range === (v === 'all' ? 'all' : v === '小学' ? '1-6' : v === '初中' ? '7-9' : v === '高中' ? '10-12' : '13'))); computeHasInRange(); computeVis(); });
       ms.appendChild(b);
     });
     const mf = $('#mobile-filters'); mf.innerHTML = '';
-    SUBJECTS.forEach(s => { const c = document.createElement('button'); c.className = 'chip is-active'; c.dataset.subject = s.name; c.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.name}`; c.addEventListener('click', () => { hiddenSubjects.has(s.name) ? hiddenSubjects.delete(s.name) : hiddenSubjects.add(s.name); c.classList.toggle('is-active'); computeVis(); }); mf.appendChild(c); });
+    SUBJECTS.forEach(s => { const c = document.createElement('button'); c.className = 'chip is-active' + (s.core ? ' core' : ''); c.dataset.subject = s.name; c.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.name}`; c.addEventListener('click', () => { hiddenSubjects.has(s.name) ? hiddenSubjects.delete(s.name) : hiddenSubjects.add(s.name); c.classList.toggle('is-active'); computeVis(); }); mf.appendChild(c); });
     const ml = $('#mobile-layout'); ml.innerHTML = '';
-    [['force', '星图'], ['scroll', '长卷'], ['grid', '矩阵'], ['sphere', '球体'], ['tornado', '龙卷风'], ['ring', '环状']].forEach(([v, l]) => { const b = document.createElement('button'); b.className = 'age-q'; b.dataset.layout = v; b.textContent = l; b.addEventListener('click', () => { applyLayout(v); setLayoutBtn(v); }); ml.appendChild(b); });
+    [['force', '星图'], ['scroll', '长卷'], ['grid', '矩阵'], ['heatmap', '热力'], ['sphere', '球体'], ['tornado', '龙卷风'], ['ring', '环状']].forEach(([v, l]) => { const b = document.createElement('button'); b.className = 'age-q'; b.dataset.layout = v; b.textContent = l; b.addEventListener('click', () => { if (v === 'heatmap') { applyLayout('heatmap'); setLayoutBtn('heatmap'); } else { applyLayout(v); setLayoutBtn(v); } }); ml.appendChild(b); });
   }
 
   // ---------- UI 事件绑定 ----------
   function setLayoutBtn(mode) { $$('.ls-btn').forEach(b => { const on = b.dataset.layout === mode; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', on); }); }
   function bindUI() {
     $('#enter-btn').addEventListener('click', () => { $('#intro').classList.add('hidden'); });
-    $('#layout-switch').addEventListener('click', (e) => { const b = e.target.closest('.ls-btn'); if (!b) return; const m = b.dataset.layout; applyLayout(m); setLayoutBtn(m); if (m !== 'force' && m !== 'scroll' && m !== 'grid') { autoRotate = true; $('#rotate-btn').setAttribute('aria-pressed', 'true'); } else autoRotate = false; });
-    document.querySelectorAll('.stage-btn').forEach(b => b.addEventListener('click', () => { stageFilter = b.dataset.stage; document.querySelectorAll('.stage-btn').forEach(x => x.classList.toggle('is-active', x === b)); $$('#mobile-stage .age-q').forEach(x => x.classList.toggle('is-active', x.dataset.stage === stageFilter)); computeVis(); }));
-    $('#year-quick').addEventListener('click', (e) => { const b = e.target.closest('.age-q'); if (!b) return; document.querySelectorAll('#year-quick .age-q').forEach(x => x.classList.remove('is-active')); b.classList.add('is-active'); const r = b.dataset.range; yearRange = r === 'all' ? 'all' : r.split('-').map(Number); computeHasInRange(); computeVis(); });
-    $('#pub-btn').addEventListener('click', () => $('#pub-overlay').classList.add('open'));
-    $('#pub-close').addEventListener('click', () => $('#pub-overlay').classList.remove('open'));
-    $('#pub-overlay').addEventListener('click', (e) => { if (e.target === $('#pub-overlay')) $('#pub-overlay').classList.remove('open'); });
+    $('#layout-switch').addEventListener('click', (e) => {
+      const b = e.target.closest('.ls-btn'); if (!b) return;
+      const m = b.dataset.layout;
+      if (m === 'heatmap') { applyLayout('heatmap'); setLayoutBtn('heatmap'); }
+      else { applyLayout(m); setLayoutBtn(m); }
+      if (m !== 'force' && m !== 'scroll' && m !== 'grid' && m !== 'heatmap') { autoRotate = true; $('#rotate-btn').setAttribute('aria-pressed', 'true'); }
+      else autoRotate = false;
+    });
+    $('#year-quick').addEventListener('click', (e) => {
+      const b = e.target.closest('.age-q'); if (!b) return;
+      $$('#year-quick .age-q').forEach(x => x.classList.remove('is-active')); b.classList.add('is-active');
+      const r = b.dataset.range; yearRange = r === 'all' ? 'all' : r.split('-').map(Number);
+      computeHasInRange(); computeVis();
+    });
+    $('#resource-btn').addEventListener('click', () => {
+      resourceOn = !resourceOn;
+      $('#resource-btn').setAttribute('aria-pressed', String(resourceOn));
+      $('#resource-btn').classList.toggle('is-active', resourceOn);
+      computeVis();
+      toast(resourceOn ? '已显示教材资源暗层' : '已隐藏教材资源暗层');
+    });
     $('#theme-btn').addEventListener('click', () => { const cur = document.documentElement.getAttribute('data-theme'); const next = cur === 'light' ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', next); $('#theme-btn').textContent = next === 'light' ? '☾' : '☀'; refreshTheme(); });
     $('#rotate-btn').addEventListener('click', () => { autoRotate = !autoRotate; $('#rotate-btn').setAttribute('aria-pressed', String(autoRotate)); });
     $('#help-btn-top').addEventListener('click', () => $('#help-modal').classList.add('open'));
     $('#help-close').addEventListener('click', () => $('#help-modal').classList.remove('open'));
     $('#help-modal').addEventListener('click', (e) => { if (e.target === $('#help-modal')) $('#help-modal').classList.remove('open'); });
+    $('#heatmap-close').addEventListener('click', () => { applyLayout(lastCanvasLayout || 'force'); setLayoutBtn(lastCanvasLayout || 'force'); });
+    $('#heatmap').addEventListener('click', (e) => { if (e.target === $('#heatmap')) { applyLayout(lastCanvasLayout || 'force'); setLayoutBtn(lastCanvasLayout || 'force'); } });
     $('#panel-close').addEventListener('click', () => { $('#panel').classList.remove('open'); selectNode(null); });
+    $('#panel').addEventListener('click', (e) => { if (e.target.closest('#p-dep-toggle')) return; });
     $('#sb-prev').addEventListener('click', () => $('#subject-chips').scrollBy({ left: -220, behavior: 'smooth' }));
     $('#sb-next').addEventListener('click', () => $('#subject-chips').scrollBy({ left: 220, behavior: 'smooth' }));
     $('#menu-btn').addEventListener('click', () => { $('#mobile-sheet').classList.add('open'); $('#sheet-scrim').classList.add('open'); });
     $('#sheet-scrim').addEventListener('click', () => { $('#mobile-sheet').classList.remove('open'); $('#sheet-scrim').classList.remove('open'); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { $('#panel').classList.remove('open'); $('#help-modal').classList.remove('open'); $('#pub-overlay').classList.remove('open'); selectNode(null); }
+      if (e.key === 'Escape') { $('#panel').classList.remove('open'); $('#help-modal').classList.remove('open'); selectNode(null); }
       if (e.key === 'r' || e.key === 'R') { autoRotate = !autoRotate; $('#rotate-btn').setAttribute('aria-pressed', String(autoRotate)); }
+      if ((e.key === 'h' || e.key === 'H') && !e.target.matches('input,textarea')) { applyLayout('heatmap'); setLayoutBtn('heatmap'); }
     });
     // 搜索
     const si = $('#search-input'), sr = $('#search-results');
-    si.addEventListener('input', () => { const q = si.value.trim().toLowerCase(); if (!q) { sr.hidden = true; return; } const res = []; for (let i = 0; i < N; i++) { const n = nodes[i]; const nm = (n.filename || n.name || '').toLowerCase(); if (nm.includes(q) || (n.edition && n.edition.toLowerCase().includes(q)) || (n.subject && n.subject.toLowerCase().includes(q))) res.push(i); if (res.length > 40) break; } renderSearch(res, q); });
-    si.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const first = sr.querySelector('.sr-item'); if (first) { first.click(); } } });
+    si.addEventListener('input', () => {
+      const q = si.value.trim().toLowerCase(); if (!q) { sr.hidden = true; return; }
+      const res = [];
+      for (let i = 0; i < N; i++) {
+        const n = nodes[i];
+        if (n.type === 'textbook' && !resourceOn) { /* 仍可被搜到，但选择需资源开 */ }
+        const nm = (n.filename || n.name || '').toLowerCase();
+        if (nm.includes(q) || (n.subject && n.subject.toLowerCase().includes(q)) || (n.type === 'kp' && n.name.toLowerCase().includes(q))) res.push(i);
+        if (res.length > 40) break;
+      }
+      renderSearch(res, q);
+    });
+    si.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const first = sr.querySelector('.sr-item'); if (first) first.click(); } });
     sr.addEventListener('click', (e) => { const it = e.target.closest('.sr-item'); if (!it) return; const i = +it.dataset.i; selectNode(i, true); sr.hidden = true; si.value = ''; const n = nodes[i]; camTween = { x: n.cx, y: n.cy, scale: clamp(cam.scale * 2.2, 0.2, 6), t: 0, dur: 0.7 }; });
-    sr.addEventListener('keydown', () => {});
-    // 移动端搜索
     const msi = $('#mobile-search-input');
     msi.addEventListener('input', () => { si.value = msi.value; si.dispatchEvent(new Event('input')); });
   }
   function renderSearch(res, q) {
     const sr = $('#search-results'); sr.hidden = false; sr.innerHTML = '';
     if (!res.length) { sr.innerHTML = '<div class="sr-empty">未找到匹配项</div>'; return; }
-    const kindMap = { stage: '学段', subject: '学科', edition: '版本', textbook: '教科书' };
+    const kindMap = { subject: '学科', cluster: '领域簇', kp: '知识点', textbook: '教科书' };
     res.forEach(i => { const n = nodes[i]; const div = document.createElement('div'); div.className = 'sr-item'; div.dataset.i = i;
       const dot = document.createElement('span'); dot.className = 'sr-dot'; dot.style.background = n.color;
-      const label = document.createElement('span'); label.textContent = (n.type === 'textbook' ? (n.gradeLabel ? n.gradeLabel + ' · ' : '') + n.name : n.name);
-      const meta = document.createElement('span'); meta.className = 'sr-meta'; meta.textContent = `${kindMap[n.type]}·${n.stage || n.subject || ''}`;
+      const label = document.createElement('span'); label.textContent = n.name;
+      const meta = document.createElement('span'); meta.className = 'sr-meta'; meta.textContent = `${kindMap[n.type]}·${n.subject || n.stage || ''}`;
       div.appendChild(dot); div.appendChild(label); div.appendChild(meta); sr.appendChild(div);
     });
   }

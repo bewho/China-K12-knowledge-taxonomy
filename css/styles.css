@@ -17,7 +17,8 @@
   --gold: #e8b53d;
   --cool: #5b9dff;
   --warm: #e8b53d;
-  --shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+  --shadow: 0 24px 70px -24px rgba(0, 0, 0, 0.82);
+  --grain-op: 0.06;
   --r-lg: 22px;
   --r-md: 14px;
   --r-sm: 10px;
@@ -41,7 +42,7 @@
   --gold: #b8860b;
   --cool: #3b7bff;
   --warm: #b8860b;
-  --shadow: 0 18px 50px rgba(40, 60, 110, 0.18);
+  --shadow: 0 24px 60px -28px rgba(60, 50, 95, 0.42);
 }
 
 * { box-sizing: border-box; }
@@ -59,7 +60,7 @@ b.fraunces, .fraunces { font-family: var(--display); font-weight: 600; }
 
 /* ---------- 背景氛围 ---------- */
 .aurora, .grain, .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.aurora { overflow: hidden; filter: blur(10px); opacity: 0.85; }
+.aurora { overflow: hidden; filter: blur(60px); opacity: 0.9; will-change: transform; }
 .aurora-blob { position: absolute; width: 60vw; height: 60vw; border-radius: 50%; mix-blend-mode: screen; }
 [data-theme="light"] .aurora { opacity: 0.5; mix-blend-mode: multiply; }
 .aurora .a { background: radial-gradient(circle, rgba(120, 90, 255, 0.55), transparent 60%); top: -18vw; left: -10vw; animation: drift1 26s ease-in-out infinite; }
@@ -68,7 +69,7 @@ b.fraunces, .fraunces { font-family: var(--display); font-weight: 600; }
 @keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vw, 4vh) scale(1.12); } }
 @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-5vw, -3vh) scale(1.1); } }
 @keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-4vw, 5vh) scale(1.15); } }
-.grain { opacity: 0.05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E"); }
+.grain { opacity: var(--grain-op); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .vignette { background: radial-gradient(120% 120% at 50% 42%, transparent 52%, rgba(0,0,0,0.55) 100%); }
 [data-theme="light"] .vignette { background: radial-gradient(120% 120% at 50% 42%, transparent 55%, rgba(20,30,60,0.18) 100%); }
 
@@ -86,8 +87,10 @@ body[data-loading="true"] #graph-canvas { opacity: 0; }
 .loader-text { font-family: var(--serif); font-size: 19px; letter-spacing: .04em; margin: 0; }
 .loader-sub { color: var(--ink-faint); font-size: 13px; margin: 0; }
 
-/* ---------- 玻璃通用 ---------- */
-.glass { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: var(--r-md); backdrop-filter: blur(18px) saturate(1.25); -webkit-backdrop-filter: blur(18px) saturate(1.25); box-shadow: var(--shadow); }
+/* ---------- 玻璃通用（os-taxonomy 双内描边 + 深阴影 + 强模糊）---------- */
+.glass { background: var(--glass); border: 1px solid var(--glass-brd); border-radius: var(--r-md); backdrop-filter: blur(20px) saturate(150%); -webkit-backdrop-filter: blur(20px) saturate(150%); box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.08); position: relative; }
+.glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,0.06), transparent 38%); }
+[data-theme="light"] .glass::before { background: linear-gradient(180deg, rgba(255,255,255,0.5), transparent 40%); }
 
 /* ---------- 开场 Hero ---------- */
 .intro { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; transition: opacity .7s ease, transform .7s ease; background: radial-gradient(125% 125% at 50% 44%, rgba(6,9,18,0.30) 0%, rgba(6,9,18,0.74) 62%, rgba(6,9,18,0.92) 100%); }
@@ -316,3 +319,58 @@ body[data-layout="scroll"] .year-axis { display: flex; }
   .loader-ring span { animation-duration: 2.4s !important; }
   * { transition-duration: .001ms !important; }
 }
+
+/* ============================================================
+   新增：知识点图谱专用组件
+   ============================================================ */
+
+/* 教材资源暗层开关（激活态） */
+.icon-btn.is-active { color: #fff; background: linear-gradient(120deg, var(--accent), var(--accent-2)); border-color: transparent; }
+#resource-btn[aria-pressed="true"] { color: #fff; background: linear-gradient(120deg, var(--accent), var(--accent-2)); border-color: transparent; box-shadow: 0 4px 14px rgba(110,90,240,.4); }
+
+/* 学科 chip：精修学科高亮描边 */
+.chip.core { border-color: var(--glass-brd-2); }
+.chip.core .dot { box-shadow: 0 0 8px currentColor; }
+.chip.core.is-active { background: rgba(120,100,255,.24); }
+
+/* 依赖脉络提示框 */
+.sb-hint-box .sb-hint { font-size: 11.5px; line-height: 1.7; color: var(--ink-dim); margin: 0; }
+.sb-hint-box .sb-hint .warm { color: var(--warm); font-weight: 700; }
+.sb-hint-box .sb-hint .cool { color: var(--cool); font-weight: 700; }
+
+/* 依赖切换按钮（面板内） */
+.panel-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+.panel-list-head .block-label { margin: 0; }
+.dep-toggle { font-size: 11px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--glass-brd-2); background: rgba(120,100,255,.14); color: var(--ink-dim); cursor: pointer; transition: all .16s ease; }
+.dep-toggle:hover { color: var(--ink); background: rgba(120,100,255,.26); }
+
+/* 面板资源区 */
+.res-head { font-size: 11px; letter-spacing: .06em; color: var(--ink-faint); margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid var(--glass-brd); }
+.panel-list .pl-more { justify-content: center; color: var(--ink-faint); font-size: 11.5px; cursor: default; }
+
+/* ============================================================
+   学科×年级 热力矩阵
+   ============================================================ */
+.heatmap { position: fixed; inset: 0; z-index: 42; display: none; align-items: center; justify-content: center; padding: 84px 18px 22px; }
+.heatmap.open { display: flex; }
+.heatmap-card { position: relative; width: min(1180px, 100%); max-height: calc(100vh - 96px); overflow: auto; padding: 26px 26px 22px; background: var(--glass-2); border: 1px solid var(--glass-brd-2); border-radius: var(--r-lg); backdrop-filter: blur(24px) saturate(1.2); box-shadow: var(--shadow); }
+.heatmap-card::-webkit-scrollbar { width: 8px; } .heatmap-card::-webkit-scrollbar-thumb { background: var(--glass-brd-2); border-radius: 4px; }
+.hm-head-bar { margin-bottom: 18px; }
+.hm-title { font-family: var(--serif); font-weight: 700; font-size: 23px; margin: 8px 0 6px; }
+.hm-sub { font-size: 12.5px; color: var(--ink-faint); margin: 0; letter-spacing: .03em; }
+.heat-grid { display: grid; gap: 3px; min-width: 760px; }
+.hm-corner { display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; font-size: 11px; color: var(--ink-faint); letter-spacing: .04em; }
+.hm-col-h { display: flex; align-items: center; justify-content: center; padding: 7px 0; font-size: 12px; font-weight: 600; color: var(--ink-dim); border-radius: 6px 6px 0 0; }
+.hm-col-h.hm-e { background: rgba(91,157,255,.10); }
+.hm-col-h.hm-m { background: rgba(46,204,113,.10); }
+.hm-col-h.hm-h { background: rgba(232,181,61,.12); }
+.hm-col-h.hm-u { background: rgba(197,122,232,.14); }
+.hm-row-h { display: flex; align-items: center; padding: 5px 10px 5px 8px; font-size: 12.5px; color: var(--ink-dim); border-radius: 6px 0 0 6px; background: rgba(255,255,255,.03); cursor: pointer; transition: background .15s ease; white-space: nowrap; }
+.hm-row-h:hover { background: rgba(120,100,255,.16); color: var(--ink); }
+.hm-row-h.core { font-weight: 600; color: var(--ink); }
+.hm-cell { display: flex; align-items: center; justify-content: center; min-height: 30px; border-radius: 5px; font-size: 11px; font-variant-numeric: tabular-nums; color: #fff; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.hm-cell:hover { transform: scale(1.12); box-shadow: 0 0 0 1.5px var(--accent), var(--shadow); z-index: 2; }
+.hm-legend { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 11.5px; color: var(--ink-faint); }
+.hm-legend-bar { width: 160px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, rgba(255,255,255,.05), var(--accent), #fff); }
+.hm-legend-note { margin-left: auto; opacity: .85; }
+[data-theme="light"] .hm-cell { color: #15131f; }
