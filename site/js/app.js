@@ -1,5 +1,5 @@
 /* ============================================================
-   十二年知识长卷 · 中国知识点图谱 · 交互引擎
+   中国K12孩子所学的一切 · China K12 Knowledge Taxonomy · 交互引擎
    Canvas 渲染 · 七布局(星图/长卷/矩阵/热力/球体/龙卷风/环状) ·
    依赖脉络高亮(先修=金 / 后继=靛) · 真实教材资源暗层 ·
    学科×年级热力矩阵 · os-taxonomy 放大辉光
@@ -580,7 +580,7 @@
       descLabel.textContent = '关于此知识点';
       let html = `<b>${esc(n.name)}</b> 属 <b>${esc(n.subject)}</b>（${gradeLabelOf(n)}）`;
       if (n.volume) html += `，出自 <b>${esc(n.volume)}</b>`;
-      html += '。它是十二年知识长卷中的一个最小教学单元；下方的先修与后继，勾勒出它在学科体系中的依赖位置。';
+      html += '。它是「中国K12孩子所学的一切」中的一个最小教学单元；下方的先修与后继，勾勒出它在学科体系中的依赖位置。';
       if (n.desc) html += `<br><br>${esc(n.desc)}`;
       const std = n.standard ? n.standard.replace(/^掌握标准[：:]\s*/, '') : '';
       if (std) html += `<br><br><b>掌握标准：</b>${esc(std)}`;

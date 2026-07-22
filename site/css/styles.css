@@ -125,7 +125,7 @@ body[data-loading="true"] #graph-canvas { opacity: 0; }
 .intro-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to top, var(--bg), transparent); pointer-events: none; }
 
 /* ---------- 顶栏 ---------- */
-.topbar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 16px; max-width: calc(100vw - 28px); }
+.topbar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px; padding: 9px 12px 9px 16px; max-width: calc(100vw - 28px); }
 .brand { display: flex; align-items: center; gap: 10px; padding-right: 8px; }
 .brand-mark { width: 13px; height: 13px; border-radius: 4px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 14px rgba(120,100,255,.7); }
 .brand-name { font-family: var(--serif); font-weight: 700; font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
