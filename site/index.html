@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="十二年知识长卷 · 中国知识点图谱：以学科→领域簇→知识点→依赖为主干，213 个知识点、23 门学科、64 个领域簇、179 条先修依赖，真实教材（1880 册）作为可展开的暗资源层。一张可漫游、可追溯、可品读的交互知识图谱。" />
+  <meta name="description" content="十二年知识长卷 · 中国知识点图谱：依 tokenmap.com.cn/knowledge 的真实组织，以学科→领域簇→知识点→依赖为主干，6657 个知识点、10 门学科、874 个领域簇、7396 条先修依赖与 1901 条关联，真实教材（1128 册）作为可展开的暗资源层。一张可漫游、可追溯、可品读的交互知识图谱。" />
   <meta name="color-scheme" content="dark light" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238b7cff'/%3E%3C/svg%3E" />
   <title>十二年知识长卷 · 中国知识点图谱</title>
@@ -28,7 +28,7 @@
   <div id="loader" class="loader" role="status" aria-live="polite">
     <div class="loader-ring"><span></span><span></span><span></span></div>
     <p class="loader-text">正在点亮十二年知识点图谱</p>
-    <p class="loader-sub" id="loader-sub">载入 213 个知识点 · 23 门学科</p>
+    <p class="loader-sub" id="loader-sub">载入 6657 个知识点 · 10 门学科</p>
   </div>
 
   <!-- 开场 Hero -->
@@ -36,18 +36,18 @@
     <div class="intro-inner">
       <span class="eyebrow">开放知识图谱 · 中文版</span>
       <h1 class="intro-title">十二年知识长卷</h1>
-      <p class="intro-sub">把中国小学到大学的教学体系，拆解为 <strong>213</strong> 个<strong>知识点</strong>、<strong>64</strong> 个<strong>领域簇</strong>、<strong>179</strong> 条<strong>先修依赖</strong>，织成一张以<strong>学科—知识点—依赖</strong>为主干的交互知识图谱。真实的 <strong>1880</strong> 册教科书（TapXWorld/ChinaTextbook）退居为可展开的<strong>暗资源层</strong>——主干始终是「学什么、先学什么、后学什么」。</p>
+      <p class="intro-sub">把中国小学到高中的教学体系，依 tokenmap 的真实组织拆解为 <strong>6657</strong> 个<strong>知识点</strong>、<strong>874</strong> 个<strong>领域簇</strong>（年级册次·单元）、<strong>7396</strong> 条<strong>先修依赖</strong>与 <strong>1901</strong> 条<strong>关联</strong>，织成一张以<strong>学科—领域簇—知识点—依赖</strong>为主干的交互知识图谱。真实的 <strong>1128</strong> 册教科书（TapXWorld/ChinaTextbook）退居为可展开的<strong>暗资源层</strong>——主干始终是「学什么、先学什么、后学什么」。</p>
       <div class="intro-stats">
-        <div class="stat"><b class="fraunces">213</b><span>知识点</span></div>
-        <div class="stat"><b class="fraunces">23</b><span>学科</span></div>
-        <div class="stat"><b class="fraunces">64</b><span>领域簇</span></div>
-        <div class="stat"><b class="fraunces">1880</b><span>教材(暗资源)</span></div>
+        <div class="stat"><b class="fraunces">6657</b><span>知识点</span></div>
+        <div class="stat"><b class="fraunces">10</b><span>学科</span></div>
+        <div class="stat"><b class="fraunces">874</b><span>领域簇</span></div>
+        <div class="stat"><b class="fraunces">1128</b><span>教材(暗资源)</span></div>
       </div>
       <button id="enter-btn" class="btn-primary" type="button">
         <span>进入星图</span>
         <span class="btn-ico" aria-hidden="true">↗</span>
       </button>
-      <p class="intro-foot">主干：自构知识点本体 · 暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）</p>
+      <p class="intro-foot">主干：tokenmap.com.cn/knowledge 真实知识点组织 · 暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）</p>
     </div>
     <div class="intro-fade" aria-hidden="true"></div>
   </section>
@@ -105,10 +105,10 @@
     <div class="sb-section">
       <span class="sb-label">图谱全景</span>
       <div class="stats-grid">
-        <div class="sg-item"><b id="stat-nodes" class="fraunces">2180</b><span>节点</span></div>
-        <div class="sg-item"><b id="stat-kp" class="fraunces">213</b><span>知识点</span></div>
-        <div class="sg-item"><b id="stat-clu" class="fraunces">64</b><span>领域簇</span></div>
-        <div class="sg-item"><b id="stat-book" class="fraunces">1880</b><span>教材</span></div>
+        <div class="sg-item"><b id="stat-nodes" class="fraunces">8669</b><span>节点</span></div>
+        <div class="sg-item"><b id="stat-kp" class="fraunces">6657</b><span>知识点</span></div>
+        <div class="sg-item"><b id="stat-clu" class="fraunces">874</b><span>领域簇</span></div>
+        <div class="sg-item"><b id="stat-book" class="fraunces">1128</b><span>教材</span></div>
       </div>
     </div>
     <div class="sb-section">
@@ -203,7 +203,7 @@
         <p>点击任意<strong>知识点</strong>：<strong class="warm">金色</strong>高亮它「向上追溯的全部<strong>先修</strong>知识点」（已学基础），<strong class="cool">靛蓝</strong>高亮它「向下展开的全部<strong>后继</strong>知识点」（待学延伸）；无关节点悄然淡出，视野聚焦于这条依赖脉络。点击学科或领域簇，则展开其层级归属（学科→领域簇→知识点）。</p>
         <p>「长卷」布局以<strong>年级为横轴、学科为纵轴</strong>，把十二年铺成一条可横向滚动的时间长卷；「热力」布局则把同一信息压缩为一张学科×年级的密度矩阵——这是本图谱相对原始教材目录的核心增强。</p>
       </div>
-      <p class="help-cite">数据主干：自构知识点本体（学科→领域簇→知识点→先修依赖）。暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。</p>
+      <p class="help-cite">数据主干：tokenmap.com.cn/knowledge 真实知识点组织（学科→领域簇→知识点→先修依赖·关联）。暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。</p>
     </div>
   </div>
 
