@@ -1,0 +1,9 @@
+{
+  "name": "china-textbook-knowledge-map",
+  "description": "十二年知识长卷 · 基于 TapXWorld/ChinaTextbook 真实教材目录的中国 K12 教材交互知识图谱艺术品",
+  "homepage": "https://bewho.github.io/china-textbook-knowledge-map/",
+  "private": false,
+  "has_issues": true,
+  "has_pages": true,
+  "auto_init": false
+}

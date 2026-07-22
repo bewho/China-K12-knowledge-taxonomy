@@ -1,0 +1,257 @@
+{
+  "title": "十二年知识长卷 · 中国教材知识图谱",
+  "generated": "2026-07-22T02:55:43.498Z",
+  "source": "TapXWorld/ChinaTextbook",
+  "sourceUrl": "https://github.com/TapXWorld/ChinaTextbook",
+  "stats": {
+    "stages": 4,
+    "subjects": 23,
+    "editions": 266,
+    "publishers": 85,
+    "textbooks": 1880,
+    "nodes": 2197,
+    "links": 2217,
+    "wholePDF": 1880,
+    "splitParts": 0,
+    "crossBridges": 24
+  },
+  "subjects": [
+    {
+      "name": "体育与健康",
+      "color": "#FB7185",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 36,
+      "editions": 15
+    },
+    {
+      "name": "数学",
+      "color": "#5B9DFF",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 199,
+      "editions": 26
+    },
+    {
+      "name": "科学",
+      "color": "#A3E635",
+      "stages": [
+        "小学",
+        "初中"
+      ],
+      "textbooks": 197,
+      "editions": 13
+    },
+    {
+      "name": "美术",
+      "color": "#FB923C",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 270,
+      "editions": 32
+    },
+    {
+      "name": "艺术",
+      "color": "#E879F9",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 54,
+      "editions": 6
+    },
+    {
+      "name": "英语",
+      "color": "#E5484D",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 308,
+      "editions": 41
+    },
+    {
+      "name": "语文",
+      "color": "#F5568B",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 23,
+      "editions": 3
+    },
+    {
+      "name": "语文·书法练习指导",
+      "color": "#F58BB0",
+      "stages": [
+        "小学"
+      ],
+      "textbooks": 92,
+      "editions": 12
+    },
+    {
+      "name": "道德与法治",
+      "color": "#C98BE8",
+      "stages": [
+        "小学",
+        "初中"
+      ],
+      "textbooks": 18,
+      "editions": 2
+    },
+    {
+      "name": "音乐",
+      "color": "#8B7CF6",
+      "stages": [
+        "小学",
+        "初中",
+        "高中"
+      ],
+      "textbooks": 292,
+      "editions": 33
+    },
+    {
+      "name": "人文地理",
+      "color": "#2DD4BF",
+      "stages": [
+        "初中"
+      ],
+      "textbooks": 2,
+      "editions": 1
+    },
+    {
+      "name": "俄语",
+      "color": "#7C8DA3",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 10,
+      "editions": 2
+    },
+    {
+      "name": "化学",
+      "color": "#34D399",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 33,
+      "editions": 10
+    },
+    {
+      "name": "历史",
+      "color": "#F2B33D",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 11,
+      "editions": 2
+    },
+    {
+      "name": "地理",
+      "color": "#2DD4BF",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 55,
+      "editions": 13
+    },
+    {
+      "name": "地理图册",
+      "color": "#5EEAD4",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 56,
+      "editions": 13
+    },
+    {
+      "name": "日语",
+      "color": "#94A3B8",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 8,
+      "editions": 2
+    },
+    {
+      "name": "物理",
+      "color": "#22D3EE",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 62,
+      "editions": 14
+    },
+    {
+      "name": "生物学",
+      "color": "#10B981",
+      "stages": [
+        "初中",
+        "高中"
+      ],
+      "textbooks": 57,
+      "editions": 13
+    },
+    {
+      "name": "信息技术",
+      "color": "#6366F1",
+      "stages": [
+        "高中"
+      ],
+      "textbooks": 40,
+      "editions": 6
+    },
+    {
+      "name": "思想政治",
+      "color": "#C067E0",
+      "stages": [
+        "高中"
+      ],
+      "textbooks": 8,
+      "editions": 1
+    },
+    {
+      "name": "通用技术",
+      "color": "#7C83F0",
+      "stages": [
+        "高中"
+      ],
+      "textbooks": 42,
+      "editions": 4
+    },
+    {
+      "name": "高等数学",
+      "color": "#38BDF8",
+      "stages": [
+        "大学"
+      ],
+      "textbooks": 7,
+      "editions": 2
+    }
+  ],
+  "stages": [
+    "小学",
+    "初中",
+    "高中",
+    "大学"
+  ]
+}
