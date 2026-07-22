@@ -24,6 +24,7 @@
     const r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
     return `rgba(${r},${g},${b},${a})`;
   }
+  function esc(s) { return (s == null ? '' : String(s)).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c])); }
 
   // ---------- 相机 ----------
   const cam = { x: 0, y: 0, scale: 1, rotY: 0, tiltX: 0 };
@@ -66,7 +67,7 @@
   let inChain = new Set();
   let visTarget = null, visCur = null;
   const idToIdx = {};
-  const childrenHier = [], parentsHier = [], childrenPre = [], parentsPre = [], childrenRes = [], parentsRes = [];
+  const childrenHier = [], parentsHier = [], childrenPre = [], parentsPre = [], childrenRes = [], parentsRes = [], childrenRel = [], parentsRel = [];
   let layoutMode = 'force';
   let lastCanvasLayout = 'force';
   let autoRotate = false;
@@ -87,6 +88,7 @@
       links.forEach(l => {
         if (l.kind === 'hier') { (childrenHier[l.s] = childrenHier[l.s] || []).push(l.t); (parentsHier[l.t] = parentsHier[l.t] || []).push(l.s); }
         else if (l.kind === 'pre') { (childrenPre[l.s] = childrenPre[l.s] || []).push(l.t); (parentsPre[l.t] = parentsPre[l.t] || []).push(l.s); }
+        else if (l.kind === 'rel') { (childrenRel[l.s] = childrenRel[l.s] || []).push(l.t); (parentsRel[l.t] = parentsRel[l.t] || []).push(l.s); }
         else if (l.kind === 'resource') { (childrenRes[l.s] = childrenRes[l.s] || []).push(l.t); (parentsRes[l.t] = parentsRes[l.t] || []).push(l.s); }
       });
       computeYearMean();
@@ -177,6 +179,19 @@
     lastCanvasLayout = mode;
     if (instant) { for (const n of nodes) { n.cx = n.tx; n.cy = n.ty; n.cz = n.tz; } computeBounds(); }
     else { startTransition(); }
+    // 切换布局时按目标坐标重新取景（首载重力的初始 fit 由 load() 负责）
+    if (!(mode === 'force' && instant)) fitCameraToTargets(instant);
+  }
+  function fitCameraToTargets(instant) {
+    let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (const n of nodes) { if (n.tx < minX) minX = n.tx; if (n.tx > maxX) maxX = n.tx; if (n.ty < minY) minY = n.ty; if (n.ty > maxY) maxY = n.ty; }
+    const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+    const w = Math.max(1, maxX - minX), h = Math.max(1, maxY - minY);
+    const pad = 80;
+    const sx = (W - pad * 2) / w, sy = (H - pad * 2) / h;
+    const targetScale = clamp(Math.min(sx, sy), 0.05, 3);
+    if (instant) { cam.x = cx; cam.y = cy; cam.scale = targetScale; }
+    else { camTween = { x: cx, y: cy, scale: targetScale, t: 0, dur: 0.8 }; }
   }
   function enterHeatmap() { canvas.style.display = 'none'; const h = $('#heatmap'); if (h) h.classList.add('open'); }
   function exitHeatmap() { canvas.style.display = 'block'; const h = $('#heatmap'); if (h) h.classList.remove('open'); }
@@ -320,38 +335,56 @@
 
     // 连线
     ctx.lineCap = 'round';
+    // 批量淡边：关联(rel) + 非高亮的层级(hier)/先修(pre)；单批次绘制，性能友好
+    ctx.strokeStyle = `rgba(${linkRGB},${hasSel ? 0.05 : 0.09})`;
+    ctx.lineWidth = 0.6;
+    ctx.setLineDash([]);
+    ctx.beginPath();
     for (const l of links) {
-      const a = nodes[l.s], b = nodes[l.t];
+      if (l.kind === 'resource') continue;
       const va = visCur[l.s], vb = visCur[l.t];
       if (va < 0.04 && vb < 0.04) continue;
-      if (l.kind === 'resource') {
-        if (!resourceOn) continue;
+      if (hasSel) {
+        if (l.kind === 'pre' && ((selUpDep.has(l.s) && selUpDep.has(l.t)) || (selDownDep.has(l.s) && selDownDep.has(l.t)))) continue;
+        if (l.kind === 'hier' && ((selUpHier.has(l.s) && selUpHier.has(l.t)) || (selDownHier.has(l.s) && selDownHier.has(l.t)))) continue;
+      }
+      const pa = project(nodes[l.s]), pb = project(nodes[l.t]);
+      ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+    }
+    ctx.stroke();
+    // 高亮边（仅选中时）：先修=金 / 后继=靛，逐条绘制于淡边之上
+    if (hasSel) {
+      const drawHi = (set, rgb, w) => {
+        ctx.strokeStyle = `rgba(${rgb},0.9)`;
+        ctx.lineWidth = w;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (const l of links) {
+          if (!set.has(l.s) || !set.has(l.t)) continue;
+          const pa = project(nodes[l.s]), pb = project(nodes[l.t]);
+          ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
+        }
+        ctx.stroke();
+      };
+      drawHi(selUpDep, goldRGB, 2.4);
+      drawHi(selDownDep, coolRGB, 2.4);
+      drawHi(selUpHier, goldRGB, 1.8);
+      drawHi(selDownHier, coolRGB, 1.8);
+    }
+    // 资源暗边（仅开资源时）：批量淡青
+    if (resourceOn) {
+      ctx.strokeStyle = `rgba(${linkRGB},0.12)`;
+      ctx.lineWidth = 0.5;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      for (const l of links) {
+        if (l.kind !== 'resource') continue;
+        const va = visCur[l.s], vb = visCur[l.t];
         if (va < 0.05 && vb < 0.05) continue;
-        const pa = project(a), pb = project(b);
-        ctx.strokeStyle = `rgba(${linkRGB},${0.12 * Math.min(va, vb)})`;
-        ctx.lineWidth = 0.5;
-        ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
-        continue;
+        const pa = project(nodes[l.s]), pb = project(nodes[l.t]);
+        ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy);
       }
-      const pa = project(a), pb = project(b);
-      let stroke, lw;
-      if (l.kind === 'pre') {
-        const onUp = hasSel && selUpDep.has(l.s) && selUpDep.has(l.t);
-        const onDown = hasSel && selDownDep.has(l.s) && selDownDep.has(l.t);
-        if (onUp) { stroke = `rgba(${goldRGB},0.85)`; lw = clamp((pa.sz + pb.sz) / 12, 1.2, 3.2); }
-        else if (onDown) { stroke = `rgba(${coolRGB},0.85)`; lw = clamp((pa.sz + pb.sz) / 12, 1.2, 3.2); }
-        else { stroke = `rgba(${linkRGB},${0.10 * Math.min(va, vb)})`; lw = 0.6; }
-        ctx.setLineDash([]);
-      } else { // hier
-        const onUp = hasSel && selUpHier.has(l.s) && selUpHier.has(l.t);
-        const onDown = hasSel && selDownHier.has(l.s) && selDownHier.has(l.t);
-        if (onUp) { stroke = `rgba(${goldRGB},0.7)`; lw = clamp((pa.sz + pb.sz) / 16, 1, 2.6); }
-        else if (onDown) { stroke = `rgba(${coolRGB},0.7)`; lw = clamp((pa.sz + pb.sz) / 16, 1, 2.6); }
-        else { stroke = `rgba(${linkRGB},${0.09 * Math.min(va, vb)})`; lw = 0.6; }
-        ctx.setLineDash([]);
-      }
-      ctx.strokeStyle = stroke; ctx.lineWidth = lw * (pb.scale + pa.scale) / 2;
-      ctx.beginPath(); ctx.moveTo(pa.sx, pa.sy); ctx.lineTo(pb.sx, pb.sy); ctx.stroke();
+      ctx.stroke();
     }
     ctx.setLineDash([]);
 
@@ -545,7 +578,13 @@
       descEl.innerHTML = `<b>${n.name}</b> 是 <b>${n.subject}</b> 的一个领域簇，下辖 <b>${n.kpCount}</b> 个知识点。选中任一知识点，可见其先修（金色）与后继（靛蓝）依赖脉络。`;
     } else if (n.type === 'kp') {
       descLabel.textContent = '关于此知识点';
-      descEl.innerHTML = `<b>${n.name}</b> 属 <b>${n.subject}</b>（${gradeLabelOf(n)}）。它是十二年知识长卷中的一个最小教学单元；下方的先修与后继，勾勒出它在学科体系中的依赖位置。`;
+      let html = `<b>${esc(n.name)}</b> 属 <b>${esc(n.subject)}</b>（${gradeLabelOf(n)}）`;
+      if (n.volume) html += `，出自 <b>${esc(n.volume)}</b>`;
+      html += '。它是十二年知识长卷中的一个最小教学单元；下方的先修与后继，勾勒出它在学科体系中的依赖位置。';
+      if (n.desc) html += `<br><br>${esc(n.desc)}`;
+      const std = n.standard ? n.standard.replace(/^掌握标准[：:]\s*/, '') : '';
+      if (std) html += `<br><br><b>掌握标准：</b>${esc(std)}`;
+      descEl.innerHTML = html;
     } else {
       descLabel.textContent = '关于此学科';
       descEl.innerHTML = `<b>${n.name}</b> 共 <b>${n.kpCount}</b> 个知识点、<b>${n.clusterCount}</b> 个领域簇，跨度 ${gradeLabelOf({ grade: n.gradeMin })}～${gradeLabelOf({ grade: n.gradeMax })}。${n.core ? '这是<b>精修学科</b>，知识点由人工细构。' : '这是<b>占位学科</b>，知识点为示意结构。'}`;
