@@ -3,10 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="description" content="十二年知识长卷 · 中国知识点图谱：依 tokenmap.com.cn/knowledge 的真实组织，以学科→领域簇→知识点→依赖为主干，6657 个知识点、10 门学科、874 个领域簇、7396 条先修依赖与 1901 条关联，真实教材（1128 册）作为可展开的暗资源层。一张可漫游、可追溯、可品读的交互知识图谱。" />
-  <meta name="color-scheme" content="dark light" />
+  <meta name="description" content="中国K12孩子所学的一切 · China K12 Knowledge Taxonomy：依 tokenmap.com.cn/knowledge 的真实组织，以学科→领域簇→知识点→依赖为主干，6657 个知识点、10 门学科、874 个领域簇、7396 条先修依赖与 1901 条关联，真实教材（1128 册）作为可展开的暗资源层。一张可漫游、可追溯、可品读的交互知识图谱。" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238b7cff'/%3E%3C/svg%3E" />
-  <title>十二年知识长卷 · 中国知识点图谱</title>
+  <title>中国K12孩子所学的一切 · China K12 Knowledge Taxonomy</title>
+  <script>
+    // 默认且锁定暗色主题，避免系统偏好或浏览器缓存导致浅色闪烁
+    (function(){ document.documentElement.setAttribute('data-theme','dark'); })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -27,16 +31,16 @@
   <!-- 加载层 -->
   <div id="loader" class="loader" role="status" aria-live="polite">
     <div class="loader-ring"><span></span><span></span><span></span></div>
-    <p class="loader-text">正在点亮十二年知识点图谱</p>
+    <p class="loader-text">正在点亮「中国K12孩子所学的一切」</p>
     <p class="loader-sub" id="loader-sub">载入 6657 个知识点 · 10 门学科</p>
   </div>
 
   <!-- 开场 Hero -->
   <section id="intro" class="intro" aria-label="开场介绍">
     <div class="intro-inner">
-      <span class="eyebrow">开放知识图谱 · 中文版</span>
-      <h1 class="intro-title">十二年知识长卷</h1>
-      <p class="intro-sub">把中国小学到高中的教学体系，依 tokenmap 的真实组织拆解为 <strong>6657</strong> 个<strong>知识点</strong>、<strong>874</strong> 个<strong>领域簇</strong>（年级册次·单元）、<strong>7396</strong> 条<strong>先修依赖</strong>与 <strong>1901</strong> 条<strong>关联</strong>，织成一张以<strong>学科—领域簇—知识点—依赖</strong>为主干的交互知识图谱。真实的 <strong>1128</strong> 册教科书（TapXWorld/ChinaTextbook）退居为可展开的<strong>暗资源层</strong>——主干始终是「学什么、先学什么、后学什么」。</p>
+      <span class="eyebrow">开放知识图谱 · 中国K12</span>
+      <h1 class="intro-title">中国K12孩子所学的一切</h1>
+      <p class="intro-sub">把中国小学到高中的教学体系，依 tokenmap 的真实组织拆解为 <strong>6657</strong> 个<strong>知识点</strong>、<strong>874</strong> 个<strong>领域簇</strong>（年级册次·单元）、<strong>7396</strong> 条<strong>先修依赖</strong>与 <strong>1901</strong> 条<strong>关联</strong>，织成一张以<strong>学科—领域簇—知识点—依赖</strong>为主干的交互知识图谱。真实的 <strong>1128</strong> 册教科书（TapXWorld/ChinaTextbook）退居为可展开的<strong>暗资源层</strong>——这里试图回答的核心问题是：<strong>中国K12孩子，到底在学些什么？</strong></p>
       <div class="intro-stats">
         <div class="stat"><b class="fraunces">6657</b><span>知识点</span></div>
         <div class="stat"><b class="fraunces">10</b><span>学科</span></div>
@@ -47,7 +51,7 @@
         <span>进入星图</span>
         <span class="btn-ico" aria-hidden="true">↗</span>
       </button>
-      <p class="intro-foot">主干：tokenmap.com.cn/knowledge 真实知识点组织 · 暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）</p>
+      <p class="intro-foot">数据：tokenmap.com.cn/knowledge 真实知识点组织 · 暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）</p>
     </div>
     <div class="intro-fade" aria-hidden="true"></div>
   </section>
@@ -56,7 +60,7 @@
   <header class="topbar glass" id="topbar">
     <div class="brand" id="brand">
       <span class="brand-mark" aria-hidden="true"></span>
-      <span class="brand-name">十二年知识长卷</span>
+      <span class="brand-name">中国K12孩子所学的一切</span>
     </div>
     <div class="topbar-actions">
       <div class="layout-switch" id="layout-switch" role="group" aria-label="布局模式">
@@ -188,7 +192,7 @@
     <div class="overlay-card glass">
       <button class="overlay-close icon-btn" id="help-close" type="button" aria-label="关闭使用说明">✕</button>
       <h2 class="help-title">如何漫游这张知识长卷</h2>
-      <p class="help-lead">这套图谱以<strong>知识点</strong>为主干，把中国小学到大学的教学体系织成一张可漫游的星图。教科书、版本、出版方退居为可展开的暗资源，不再占据视线。</p>
+      <p class="help-lead">「中国K12孩子所学的一切」以<strong>知识点</strong>为主干，把中国小学到高中的教学体系织成一张可漫游的星图。教科书、版本、出版方退居为可展开的暗资源，不再占据视线。</p>
       <div class="help-grid">
         <div class="help-item"><span class="hi-ico">✥</span><div><b>拖拽漫游</b><span>按住画布任意处拖动，自由穿行全图</span></div></div>
         <div class="help-item"><span class="hi-ico">⊙</span><div><b>滚轮缩放</b><span>以光标为中心放大或缩小，节点辉光随缩放放大</span></div></div>
@@ -203,7 +207,7 @@
         <p>点击任意<strong>知识点</strong>：<strong class="warm">金色</strong>高亮它「向上追溯的全部<strong>先修</strong>知识点」（已学基础），<strong class="cool">靛蓝</strong>高亮它「向下展开的全部<strong>后继</strong>知识点」（待学延伸）；无关节点悄然淡出，视野聚焦于这条依赖脉络。点击学科或领域簇，则展开其层级归属（学科→领域簇→知识点）。</p>
         <p>「长卷」布局以<strong>年级为横轴、学科为纵轴</strong>，把十二年铺成一条可横向滚动的时间长卷；「热力」布局则把同一信息压缩为一张学科×年级的密度矩阵——这是本图谱相对原始教材目录的核心增强。</p>
       </div>
-      <p class="help-cite">数据主干：tokenmap.com.cn/knowledge 真实知识点组织（学科→领域簇→知识点→先修依赖·关联）。暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。</p>
+      <p class="help-cite">数据主干：tokenmap.com.cn/knowledge 真实知识点组织（学科→领域簇→知识点→先修依赖·关联）。暗资源：TapXWorld/ChinaTextbook（CC BY 4.0）· 图谱以交互知识图谱艺术品形式呈现，仅索引目录结构，教科书版权归原作者与出版方所有。<br>项目名：中国K12孩子所学的一切 · China K12 Knowledge Taxonomy</p>
     </div>
   </div>
 

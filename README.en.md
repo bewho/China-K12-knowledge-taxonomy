@@ -2,7 +2,7 @@
   <a href="README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp; <a href="README.en.md">🇬🇧 English</a>
 </p>
 
-<h1 align="center">Twelve-Year Knowledge Scroll · China Knowledge-Point Graph</h1>
+<h1 align="center">Everything Chinese K12 Children Learn · China K12 Knowledge Taxonomy</h1>
 
 <p align="center">
   <em>A faithful interactive re-rendering of tokenmap.com.cn/knowledge. With the spine of "Subject → Domain Cluster → Knowledge Point → Prerequisite · Related", we weave China's primary-to-senior-high education system into a roamable, traceable, and beautiful interactive knowledge graph.</em>
@@ -23,6 +23,8 @@
 
 This project is a **faithful interactive re-rendering** of [tokenmap.com.cn/knowledge](https://tokenmap.com.cn/knowledge/) (the "Twelve-Year Knowledge Scroll") — it adopts tokenmap's *real* knowledge organization (subjects, domain clusters, knowledge points, prerequisite and related dependencies) verbatim, and upgrades it from a static scroll into a roamable, traceable interactive graph; on top of that it layers the real textbooks of [TapXWorld/ChinaTextbook](https://github.com/TapXWorld/ChinaTextbook) as an expandable "dark-resource" layer.
 
+The core questions it answers are: **What do Chinese K12 children actually learn?** and *what to learn, what to learn first, what comes next*.
+
 - **Backbone data (authoritative)**: tokenmap's real knowledge graph (`_raw/tokenmap-data.json`, exported from the page's inline `<script id="DATA">`). It contains **10 subjects, 6657 knowledge points, and 9297 dependencies** (7396 prerequisite dependencies + 1901 related links), sliced into **874 domain clusters** by "grade-volume · unit".
 - **10 subjects** (as set by tokenmap): Chinese · Math · English · Science · Physics · Chemistry · Biology · Politics · History · Geography.
 - **Dependency semantics**: edges come in two kinds — `type=1` prerequisite (learn-first → learn-later, e.g. "learn 田字格 before 笔顺"), `type=0` related (auxiliary links within the same volume/theme, rendered as faint helper edges and excluded from the prerequisite lineage highlight).
@@ -30,6 +32,11 @@ This project is a **faithful interactive re-rendering** of [tokenmap.com.cn/know
 - **Visual reference**: the Ethereal Glass dark star-map language of [os-taxonomy-zh-art](https://github.com/bewho/os-taxonomy) ("Everything a Child Learns") — 60px aurora blur, feTurbulence grain, deep shadows, and magnification-glow nodes.
 
 > **Design trade-off**: textbooks, editions, and publishers are all demoted to a "dark-resource layer" and no longer occupy attention. The question the graph always answers is — **what to learn, what to learn first, what comes next**.
+
+## Live Demo
+
+- GitHub Pages: https://bewho.github.io/China-K12-knowledge-taxonomy/
+- Project repo: https://github.com/bewho/China-K12-knowledge-taxonomy
 
 ## Comparison · Enhancements
 
@@ -69,14 +76,14 @@ Subject (10: Chinese/Math/English/Science/Physics/Chemistry/Biology/Politics/His
 - **Heatmap matrix**: subjects as rows, grades as columns (10×13 = 130 cells); cell shade = KP density for that subject-grade; clicking a row locates back to the star map.
 - **Filters**: subject (10) · grade band (primary / junior / senior / university).
 - **Search**: by knowledge point / subject / textbook name, then fly to target.
-- **os-taxonomy visuals**: dark `#060912` base + 60px aurora blur + feTurbulence grain + deep shadows; node glow magnifies with zoom; light theme supported; cached glow sprites keep it smooth.
+- **os-taxonomy visuals**: dark `#060912` base + 60px aurora blur + feTurbulence grain + deep shadows; node glow magnifies with zoom; **dark theme by default**; cached glow sprites keep it smooth.
 - **Batched rendering**: nearly 18k edges are drawn in a single batched path (faint edges in one stroke; only the selected lineage is re-stroked in highlight color), keeping 60fps smooth.
 - **Responsive**: mobile drawer for filters and controls.
 
 ## Tech Architecture
 
 ```
-china-textbook-knowledge-map/
+China-K12-knowledge-taxonomy/
 ├── build_graph.mjs          # data baking: tokenmap real KP graph + real textbook catalog → hybrid layout → graph.json
 ├── _raw/
 │   ├── tokenmap-data.json   # tokenmap.com.cn/knowledge exported real KP graph (10 subjects / 6657 KPs / 9297 deps)
@@ -97,7 +104,8 @@ china-textbook-knowledge-map/
 ## Run locally
 
 ```bash
-cd site
+git clone https://github.com/bewho/China-K12-knowledge-taxonomy.git
+cd China-K12-knowledge-taxonomy/site
 python -m http.server 8123
 # open http://localhost:8123
 ```

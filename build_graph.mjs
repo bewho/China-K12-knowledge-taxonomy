@@ -1,4 +1,4 @@
-// build_graph.mjs — 烘焙「十二年知识长卷 · 中国知识点图谱」交互数据
+// build_graph.mjs — 烘焙「中国K12孩子所学的一切 · China K12 Knowledge Taxonomy」交互数据
 // 数据主干：tokenmap.com.cn/knowledge 真实知识点组织（10 学科 / 6657 知识点 / 9297 依赖）
 //   subject(学科) ──> cluster(年级册次·单元/章节) ──> kp(知识点, 带年级 1–12, pre=先修依赖)
 // 暗资源层：TapXWorld/ChinaTextbook 真实教科书（按 学科+年级 就近挂到 kp，默认隐藏）
@@ -382,7 +382,7 @@ const byType = { subject: 0, cluster: 0, kp: 0, textbook: 0 };
 for (const n of nodes) byType[n.type]++;
 
 const meta = {
-  title: '十二年知识长卷 · 中国知识点图谱',
+  title: '中国K12孩子所学的一切 · China K12 Knowledge Taxonomy',
   generated: new Date().toISOString(),
   source: 'tokenmap.com.cn/knowledge + TapXWorld/ChinaTextbook',
   sourceUrl: 'https://tokenmap.com.cn/knowledge/',

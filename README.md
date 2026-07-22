@@ -2,7 +2,7 @@
   <a href="README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp; <a href="README.en.md">🇬🇧 English</a>
 </p>
 
-<h1 align="center">十二年知识长卷 · 中国知识点图谱</h1>
+<h1 align="center">中国K12孩子所学的一切 · China K12 Knowledge Taxonomy</h1>
 
 <p align="center">
   <em>完整复现 tokenmap.com.cn/knowledge 的知识点组织，以「学科 → 领域簇 → 知识点 → 先修依赖 · 关联」为主干，把中国小学到高中的教学体系，织成一张可漫游、可追溯、可品读的交互知识图谱。</em>
@@ -21,7 +21,9 @@
 
 ## 项目简介
 
-本项目是 [tokenmap.com.cn/knowledge](https://tokenmap.com.cn/knowledge/)（「十二年知识长卷」）的**忠实交互重绘**——直接采用 tokenmap 真实的知识点组织（学科、领域簇、知识点、先修依赖与关联），并以可视化手段把它从一张静态长卷，升级为可漫游、可追溯的交互知识图谱；再叠加 [TapXWorld/ChinaTextbook](https://github.com/TapXWorld/ChinaTextbook) 的真实教科书作为可展开「暗资源层」。
+本项目是对 [tokenmap.com.cn/knowledge](https://tokenmap.com.cn/knowledge/)（「十二年知识长卷」）的**忠实交互重绘**——直接采用 tokenmap 真实的知识点组织（学科、领域簇、知识点、先修依赖与关联），并以可视化手段把它从一张静态长卷，升级为可漫游、可追溯的交互知识图谱；再叠加 [TapXWorld/ChinaTextbook](https://github.com/TapXWorld/ChinaTextbook) 的真实教科书作为可展开「暗资源层」。
+
+项目回答的核心问题是：**中国K12孩子，到底在学些什么？** 以及「学什么、先学什么、后学什么」。
 
 - **数据主干（权威）**：tokenmap 真实知识点图（`_raw/tokenmap-data.json`，从 tokenmap 页面内联 `<script id="DATA">` 导出）。包含 **10 门学科、6657 个知识点、9297 条依赖**（其中 7396 条为先修依赖、1901 条为关联），按「年级册次·单元」切分为 **874 个领域簇**。
 - **10 门学科**（tokenmap 原设）：语文 · 数学 · 英语 · 科学 · 物理 · 化学 · 生物 · 政治 · 历史 · 地理。
@@ -30,6 +32,11 @@
 - **视觉参考**：[os-taxonomy-zh-art](https://github.com/bewho/os-taxonomy)（「孩子所学的一切」）的 Ethereal Glass 暗色星图语言——60px 极光模糊、feTurbulence 颗粒、深阴影、放大辉光节点。
 
 > **设计取舍**：教科书、版本、出版方一律退居为「暗资源层」，不再占据视线。图谱回答的核心问题始终是——**学什么、先学什么、后学什么**。
+
+## 在线体验
+
+- GitHub Pages：https://bewho.github.io/China-K12-knowledge-taxonomy/
+- 项目仓库：https://github.com/bewho/China-K12-knowledge-taxonomy
 
 ## 与 tokenmap 原站的对比 · 增强点
 
@@ -69,14 +76,14 @@
 - **热力矩阵**：学科为行、年级为列（10×13=130 单元格），单元格深浅即该学科该年级知识点密度，点击可定位回星图。
 - **筛选体系**：学科（10 门）· 年级段（小学/初中/高中/大学）。
 - **搜索**：按知识点/学科/教科书名检索并飞向目标。
-- **os-taxonomy 视觉**：暗色 `#060912` 底 + 极光 60px 模糊 + feTurbulence 颗粒 + 深阴影；节点辉光随缩放放大；支持浅色主题；发光精灵缓存保证流畅。
-- **批量渲染优化**：近 1.8 万条边以单批次路径绘制（淡边一次 stroke，仅选中依赖以高亮色二次描边），保证 60fps 流畅。
+- **os-taxonomy 视觉**：暗色 `#060912` 底 + 极光 60px 模糊 + feTurbulence 颗粒 + 深阴影；节点辉光随缩放放大；**默认暗色主题**；发光精灵缓存保证流畅。
+- **批量渲染优化**：近 1.8 万条边以单批次路径绘制（淡边一次 stroke，仅选中依赖以高亮色二次描边）→ 保 60fps。
 - **响应式**：移动端抽屉式筛选与控制。
 
 ## 技术架构
 
 ```
-china-textbook-knowledge-map/
+China-K12-knowledge-taxonomy/
 ├── build_graph.mjs          # 数据烘焙：tokenmap 真实知识点图 + 真实教材目录 → 混合布局 → graph.json
 ├── _raw/
 │   ├── tokenmap-data.json   # tokenmap.com.cn/knowledge 导出的真实知识点图（10 学科 / 6657 知识点 / 9297 依赖）
@@ -97,7 +104,8 @@ china-textbook-knowledge-map/
 ## 本地运行
 
 ```bash
-cd site
+git clone https://github.com/bewho/China-K12-knowledge-taxonomy.git
+cd China-K12-knowledge-taxonomy/site
 python -m http.server 8123
 # 浏览器打开 http://localhost:8123
 ```
